@@ -73,3 +73,9 @@ For a deeper dive into the project's architecture, future plans, and key decisio
 ## 📄 License
 
 This project is licensed under the **MIT License**. See the [LICENSE](./LICENSE) file for details.
+
+
+---
+<p align="center">
+  Made with ♥ by <a href="https://www.kuk1song.com/">Haokun Song</a>
+</p>
