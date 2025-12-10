@@ -77,5 +77,5 @@ This project is licensed under the **MIT License**. See the [LICENSE](./LICENSE)
 
 ---
 <p align="center">
-  Made with ♥ by <a href="https://www.kuk1song.com/">Haokun Song</a>
+  Made by <a href="https://www.kuk1song.com/">Haokun Song</a>
 </p>
