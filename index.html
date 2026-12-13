@@ -2,38 +2,54 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/orbit.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#070a1c">
+    <link rel="preload" href="/src/assets/outfit.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" as="image" href="/src/assets/grove-sm.webp" media="(max-width: 760px)" fetchpriority="high">
+    <link rel="preload" as="image" href="/src/assets/grove.webp" media="(width > 760px)" fetchpriority="high">
     <title>Haokun (Kuki) Song - Personal Portfolio</title>
 
-    <!-- ===== Open Graph / Social Media Meta Tags ===== -->
+    <link rel="canonical" href="https://kuk1song.com/">
     
     <!-- Primary Meta Tags -->
     <meta name="title" content="Haokun (Kuki) Song - Personal Portfolio">
-    <meta name="description" content="Cyberpunk-themed personal portfolio of Haokun Song, featuring interactive projects and a digital pet.">
+    <meta name="description" content="Explore Kuki Song’s interactive portfolio of AI tools, browser extensions and native apps.">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://kuk1song.com/">
     <meta property="og:title" content="Haokun (Kuki) Song - Personal Portfolio">
-    <meta property="og:description" content="Cyberpunk-themed personal portfolio of Haokun Song, featuring interactive projects and a digital pet.">
-    <!-- 建议创建一个 1200x630px 的网站截图作为预览图，放在 public 文件夹下 -->
-    <meta property="og:image" content="https://kuk1song.com/og-image.png"> 
+    <meta property="og:description" content="Explore Kuki Song’s interactive portfolio of AI tools, browser extensions and native apps.">
+
+    <meta property="og:image" content="https://kuk1song.com/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://kuk1song.com/">
-    <meta property="twitter:title" content="Haokun (Kuki) Song - Personal Portfolio">
-    <meta property="twitter:description" content="Cyberpunk-themed personal portfolio of Haokun Song, featuring interactive projects and a digital pet.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://kuk1song.com/">
+    <meta name="twitter:title" content="Haokun (Kuki) Song - Personal Portfolio">
+    <meta name="twitter:description" content="Explore Kuki Song’s interactive portfolio of AI tools, browser extensions and native apps.">
     
-    <meta property="twitter:image" content="https://kuk1song.com/og-image.png">
+    <meta name="twitter:image" content="https://kuk1song.com/og-image.png">
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Haokun Song",
+        "alternateName": "Kuki Song",
+        "url": "https://kuk1song.com/",
+        "jobTitle": "AI full-stack engineer",
+        "sameAs": ["https://github.com/kuk1song", "https://www.linkedin.com/in/haokun-song/"]
+      }
+    </script>
   </head>
 
   <body>
-    <div id="scene-container"></div>
+    <noscript>Haokun (Kuki) Song · AI full-stack engineer · <a href="https://github.com/kuk1song">See my projects on GitHub</a></noscript>
     <div id="root"></div>
-    <!-- IMPORTANT: DO NOT REMOVE THIS SCRIPT TAG OR THIS VERY COMMENT! -->
-    <script src="https://cdn.gpteng.co/gptengineer.js" type="module"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

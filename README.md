@@ -1,81 +1,53 @@
-<div align="center">
+# Kuki Song’s interstellar portfolio
 
-# **Welcome to Song's Interstellar Journey ✨** 
+[Live site](https://kuk1song.com/) · [Architecture](docs/technical-architecture.md) · [Design studies](docs/design-studies.md) · [License](LICENSE)
 
-**An immersive 3D portfolio website built with React, Three.js, and GSAP.**
+Visitors follow a rocket past a forest world and a mushroom world, then land on Project Planet. The header and the first screen also link directly to the work. The original English greeting, email, LinkedIn and optional Minibot are retained.
 
-[![Website](https://img.shields.io/badge/Live--Demo-blue?style=for-the-badge&logo=vercel)](https://www.kuk1song.com/)
-[![GitHub](https://img.shields.io/github/stars/kuk1song/my-personal-website?style=for-the-badge&logo=github)](https://github.com/kuk1song/my-personal-website)
+The site uses React, TypeScript, Vite and plain CSS. The dioramas are rendered offline in Blender. The browser handles the SVG flight path, astronaut gestures, depth, stars and optional synthesised sound.
 
-</div>
+## Run locally
 
- <div align="center">
-   
-   [kuk1song.com](https://www.kuk1song.com/)
-   
- </div>
+Use Node 24 (see `.nvmrc`) and npm.
 
+```sh
+npm ci
+npm run dev
+```
 
-## 🚀 Core Features
+Open the URL Vite prints. The default development port is 8080.
 
-- **🌌 Immersive 3D Star Journey**: A scroll-driven cinematic experience that takes you on a journey past beautifully rendered 3D planets.
-- **🤖 Interactive Digital Pet**: An on-screen companion that reacts to your interactions.
-- **🎬 GSAP-Powered Animations**: Seamless integration of 2D and 3D animations, perfectly synchronized with user scrolling.
-- **🎨 Modern Tech Stack**: Built with the latest in frontend technology for a fast, responsive, and maintainable experience.
-- **📈 Hardware-Accelerated Performance**: Optimized for smooth animations even with complex DOM and WebGL elements.
+## Verify
 
-## 🛠️ Tech Stack
+```sh
+npm run typecheck
+npm run lint
+npm audit
+npx playwright install chromium webkit
+npm test
+```
 
-| Category          | Technology                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Framework**     | [![React](https://img.shields.io/badge/-React-20232A?style=flat-square&logo=react)](https://react.dev/) [![TypeScript](https://img.shields.io/badge/-TypeScript-007ACC?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)     |
-| **3D Rendering**  | [![Three.js](https://img.shields.io/badge/-Three.js-000000?style=flat-square&logo=three.js)](https://threejs.org/) [![React Three Fiber](https://img.shields.io/badge/-React_Three_Fiber-926488?style=flat-square)](https://docs.pmnd.rs/react-three-fiber) |
-| **Animation**     | [![GSAP](https://img.shields.io/badge/-GSAP-88CE02?style=flat-square&logo=greensock)](https://gsap.com/)                                                                  |
-| **Styling**       | [![Tailwind CSS](https://img.shields.io/badge/-Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)                                         |
-| **Build Tool**    | [![Vite](https://img.shields.io/badge/-Vite-646CFF?style=flat-square&logo=vite)](https://vitejs.dev/)                                                                      |
-| **Deployment**    | [![Vercel](https://img.shields.io/badge/-Vercel-000000?style=flat-square&logo=vercel)](https://vercel.com/)                                                                |
+The Playwright suite builds the production app and starts a temporary local preview on port 4197. For manual checks use `npm run build` and `npm run preview`. Check iOS Safari and Android Chrome on hardware before publishing, including toolbar collapse, rotation, motion preferences, battery saver and the audio toggle.
 
-## 🔧 Getting Started
+## Edit content
 
-### Prerequisites
+- Change shared project records in [projects.ts](src/projects.ts) and the main site’s illustrated covers in [ProductsSection](src/components/ProductsSection.tsx).
+- Edit the introduction, biography, stops and route in [InterstellarJourney](src/components/InterstellarJourney.tsx).
+- The site supports `#home`, `#about`, `#station`, `#projects` and the earlier `#products` fragment.
+- Refresh the sharing image at `public/og-image.png` with a 1200 × 630 capture when the design changes.
 
-- Node.js (v18 or higher)
-- pnpm (or npm/yarn)
+## Rebuild the artwork
 
-### Installation & Running Locally
+The checked-in WebP files are ready to use. Blender and cwebp are only needed when the artwork changes. Run these commands from the repository root with Blender 5.3 and libwebp available.
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/kuk1song/my-personal-website.git
-    cd my-personal-website
-    ```
+```sh
+blender -b -t 6 -P scripts/worlds.py -- 1440 18 grove dusk port
+for planet in grove dusk port
+do
+  cwebp -q 87 -m 6 "renders/$planet.png" -o "src/assets/$planet.webp"
+  cwebp -q 83 -m 6 -resize 800 800 "renders/$planet.png" -o "src/assets/$planet-sm.webp"
+done
+node scripts/nebula.mjs
+```
 
-2.  **Install dependencies:**
-    ```bash
-    pnpm install
-    ```
-
-3.  **Run the development server:**
-    ```bash
-    pnpm dev
-    ```
-
-The site will be available at `http://localhost:8080`.
-
-## 📂 Project Documentation
-
-For a deeper dive into the project's architecture, future plans, and key decisions, please refer to the documentation:
-
-- **[Technical Architecture](./docs/technical-architecture.md)**
-- **[Feature Roadmap](./docs/feature-roadmap.md)**
-- **[ Architecture Decision Records (ADR)](./docs/adr/)**
-
-## 📄 License
-
-This project is licensed under the **MIT License**. See the [LICENSE](./LICENSE) file for details.
-
-
----
-<p align="center">
-  Made by <a href="https://www.kuk1song.com/">Haokun Song</a>
-</p>
+Outfit is self-hosted under the [SIL Open Font License](src/assets/outfit-license.txt).

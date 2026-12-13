@@ -1,0 +1,408 @@
+@font-face {
+  font-family: Bodoni;
+  src: url(../assets/bodoni.woff2) format('woff2');
+  font-weight: 400 900;
+  font-display: swap;
+}
+:root:has(.folio) {
+  background: #f4f3ef;
+  color-scheme: light;
+}
+.folio {
+  --accent: #fa4715;
+  --side: max(5.2vw, env(safe-area-inset-left), 24px);
+  --serif: Bodoni, 'Times New Roman', serif;
+  color: #191917;
+  letter-spacing: -0.03em;
+  padding: 0 var(--side);
+  background: radial-gradient(ellipse 44% 34% at 75% 8%, #fffdf9, transparent), #f4f3ef;
+  font-weight: 470;
+  overflow: clip;
+}
+.folio button,
+.folio a,
+.folio nav,
+.edition,
+.figures,
+.folio-base,
+.urls {
+  display: flex;
+  align-items: center;
+}
+.folio a,
+.folio button {
+  gap: 7px;
+  min-height: 44px;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.folio a:hover,
+.folio button:hover {
+  color: #ab3715;
+}
+.folio nav,
+.folio-base {
+  border-bottom: 1px solid #2224;
+  gap: 3.6vw;
+  font-size: clamp(16px, 1.31vw, 24px);
+}
+.folio nav {
+  height: clamp(84px, 11svh, 132px);
+  padding-top: env(safe-area-inset-top);
+}
+.folio .monogram {
+  font-family: var(--serif);
+  font-size: 36px;
+  font-weight: 650;
+  letter-spacing: -0.105em;
+  gap: 15px;
+  margin-right: auto;
+}
+.monogram svg {
+  width: 37px;
+  height: 37px;
+  color: var(--accent);
+}
+.folio .stamp,
+.folio .figures span,
+.folio small,
+.folio h3 button span,
+.folio-base {
+  font:
+    12px 'SFMono-Regular',
+    Consolas,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.055em;
+}
+.folio .stamp {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.folio .stamp:before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  border-radius: 100%;
+}
+.folio sup {
+  font-size: 0.58em;
+  margin-top: -0.95em;
+}
+.exhibit {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  min-height: max(calc(100svh - clamp(84px, 11svh, 132px)), 570px);
+  padding: 3svh 0 4svh;
+}
+.signature {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  padding-left: 4vw;
+}
+.folio h1,
+.folio h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(112px, min(14.55vw, 24svh), 300px);
+  line-height: 0.9;
+  letter-spacing: -0.068em;
+  margin-left: -0.04em;
+}
+.folio em {
+  display: inline-block;
+  font-style: normal;
+  transform: skewX(-11deg);
+  transform-origin: left bottom;
+  letter-spacing: -0.077em;
+}
+.folio h1 em {
+  margin-left: -0.055em;
+}
+.folio h1 span {
+  display: inline-block;
+  margin-left: 0.115em;
+  color: var(--accent);
+}
+.signature p {
+  font-size: clamp(18px, 1.53vw, 30px);
+  margin-top: clamp(47px, 7.8svh, 95px);
+  font-weight: 425;
+  line-height: 1.42;
+  letter-spacing: -0.04em;
+}
+.figure {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.figure::before {
+  content: '';
+  position: absolute;
+  inset: auto 10% -3% 15%;
+  height: 13%;
+  background: radial-gradient(ellipse, #38332942, transparent 65%);
+}
+.folio .sculpture {
+  display: block;
+  position: relative;
+  cursor: e-resize;
+  width: min(49vw, 67svh, 1050px);
+  aspect-ratio: 1;
+  border: 0;
+}
+.sculpture img,
+.record img {
+  width: 100%;
+  height: auto;
+  display: block;
+  animation: form-in 0.45s ease-out;
+}
+@keyframes form-in {
+  from {
+    transform: translateY(12px) rotate(3deg);
+    opacity: 0.2;
+  }
+}
+.edition {
+  justify-content: space-between;
+  grid-column: 1/-1;
+  padding-top: 2svh;
+}
+.edition a {
+  font-size: clamp(15px, 1.3vw, 24px);
+  gap: 14px;
+}
+.edition a svg {
+  border-radius: 50%;
+  border: 1px solid #24242155;
+  width: 45px;
+  height: 45px;
+  padding: 12px;
+  transition: background 0.3s;
+}
+.edition a:hover svg {
+  background: #ffdece;
+}
+.figures {
+  gap: 10px;
+}
+.figures span {
+  margin-right: 20px;
+}
+.figures button {
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  justify-content: center;
+  border: 1px solid #24242155;
+  font-size: 20px;
+}
+.figures button:hover {
+  background: #181818;
+  color: white;
+}
+.folio #work {
+  padding: 10svh 0;
+  border-top: 1px solid #2224;
+}
+.folio h2 {
+  font-size: clamp(58px, 8.5vw, 176px);
+  margin-bottom: 8svh;
+}
+.folio h2 em {
+  margin-left: 0.06em;
+}
+.folio article {
+  border-top: 1px solid #24242155;
+}
+.folio article:last-child {
+  border-bottom: 1px solid #24242155;
+}
+.folio h3 button {
+  width: 100%;
+  padding: 25px 0;
+  letter-spacing: -0.06em;
+  font-size: clamp(36px, 4.7vw, 98px);
+  font-weight: 425;
+  text-align: left;
+}
+.folio h3 button span {
+  margin-left: auto;
+  margin-right: 5vw;
+}
+.folio h3 small {
+  width: 9%;
+  color: #735547;
+}
+.folio h3 svg {
+  width: 0.68em;
+  height: 0.68em;
+  stroke-width: 1.2;
+}
+.record {
+  display: grid;
+  grid-template-columns: 33% 1fr;
+  align-items: center;
+  gap: 10%;
+  padding: 2% 8% 6%;
+}
+.record img {
+  max-width: 350px;
+  justify-self: center;
+}
+.record p,
+.folio footer p {
+  font-size: clamp(22px, 2.1vw, 48px);
+  font-weight: 420;
+  letter-spacing: -0.046em;
+}
+.record p {
+  margin: 18px 0;
+}
+.urls {
+  gap: 0 2vw;
+  flex-wrap: wrap;
+}
+.urls a {
+  border-bottom: 1px solid;
+  font-size: clamp(15px, 1.25vw, 24px);
+}
+.folio footer {
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+.folio footer > svg {
+  width: 80px;
+  height: 80px;
+  color: var(--accent);
+}
+.folio footer p {
+  font-family: var(--serif);
+  font-size: clamp(32px, 3.8vw, 82px);
+  letter-spacing: -0.05em;
+  max-width: 27em;
+  margin: 28px 0 4vh;
+  line-height: 1.2;
+}
+.folio .contacts {
+  font-size: clamp(16px, 1.36vw, 30px);
+}
+.folio-base {
+  justify-content: space-between;
+  margin-top: 8vh;
+  border-top: 1px solid #24242155;
+  border-bottom: none;
+  padding-top: 16px;
+}
+@media (max-width: 740px), (max-aspect-ratio: 4/5) {
+  .folio .stamp,
+  .folio sup,
+  .folio h3 button span {
+    display: none;
+  }
+  .folio nav {
+    font-size: 14px;
+    gap: 5vw;
+    height: max(74px, env(safe-area-inset-top) + 52px);
+  }
+  .folio .monogram {
+    font-size: 25px;
+    gap: 8px;
+  }
+  .monogram svg {
+    width: 26px;
+    height: 26px;
+  }
+  .exhibit {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    min-height: calc(100svh - 74px);
+    gap: 20px;
+    padding: 4svh 0 max(env(safe-area-inset-bottom), 24px);
+  }
+  .signature {
+    padding: 0;
+    text-align: center;
+  }
+  .folio h1 {
+    font-size: clamp(54px, 16.9vw, 133px);
+    white-space: nowrap;
+    margin: 0;
+  }
+  .folio h1 br {
+    display: none;
+  }
+  .folio h1 em {
+    margin-left: 0.22em;
+  }
+  .signature p {
+    font-size: clamp(16px, 4vw, 25px);
+    margin-top: 27px;
+  }
+  .figure {
+    width: 100%;
+    margin-bottom: 2vh;
+  }
+  .folio .sculpture {
+    width: min(86vw, 46svh);
+  }
+  .edition {
+    width: 100%;
+    padding: 0;
+  }
+  .edition a {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .edition a svg {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+  }
+  .folio .figures span {
+    display: none;
+  }
+  .figures {
+    gap: 8px;
+  }
+  .folio h2 {
+    font-size: 12vw;
+    white-space: nowrap;
+  }
+  .folio h3 button {
+    font-size: clamp(26px, 7vw, 60px);
+  }
+  .folio h3 svg {
+    margin-left: auto;
+  }
+  .record {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 0 0 32px;
+  }
+  .record img {
+    width: min(60vw, 270px);
+  }
+  .urls {
+    gap: 4px 16px;
+  }
+}
+@media (max-width: 380px) {
+  .folio {
+    --side: 16px;
+  }
+  .folio nav {
+    gap: 4vw;
+    font-size: 13px;
+  }
+}

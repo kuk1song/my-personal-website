@@ -1,0 +1,9 @@
+<svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="warm" x1="0" x2=".8" y2="1"><stop stop-color="#ffe2a8"/><stop offset="1" stop-color="#ff753f"/></linearGradient></defs>
+  <g transform="rotate(-32 26 26)">
+    <circle cx="26" cy="26" r="16" fill="url(#warm)"/>
+    <path d="M10 24C-11 27 16 32 26 32C42 32 63 26 42 23" stroke="#0a0c21" stroke-width="6"/>
+    <path d="M11 22C-9 24 6 30 26 30C46 30 61 24 41 22" stroke="#ffb479" stroke-width="3.6"/>
+  </g>
+  <path d="M42 2Q43 8 48 9Q43 10 42 16Q41 10 36 9Q41 8 42 2" fill="#ffdb9c"/>
+</svg>

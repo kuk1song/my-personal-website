@@ -1,0 +1,182 @@
+:root:has(.gallery) {
+  background: #151516;
+}
+.gallery {
+  max-width: 1540px;
+  padding: max(3svh, env(safe-area-inset-top), 18px) 5vw 6vh;
+  margin: 0 auto;
+}
+.gallery-top,
+.gallery-top div,
+.gallery-top button,
+.caption {
+  display: flex;
+  align-items: center;
+}
+.gallery-top {
+  justify-content: space-between;
+  margin-bottom: 3.2svh;
+}
+.gallery-top h1 {
+  font-size: clamp(20px, 1.9vw, 30px);
+  letter-spacing: -0.05em;
+  font-weight: 520;
+}
+.gallery-top h1 span {
+  margin: 0 0.32em;
+  color: #a6a6ab;
+  font-weight: 300;
+}
+.gallery-top div {
+  border: 1px solid #444;
+  border-radius: 12px;
+  padding: 3px;
+}
+.gallery-top button {
+  min-height: 44px;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 14px;
+  color: #ceced1;
+  border-radius: 8px;
+}
+.gallery-top button[aria-pressed='true'] {
+  color: #1d1d1d;
+  background: #f1f0eb;
+}
+.study-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4svh 2.4vw;
+}
+.study-list.phones {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.55vw;
+}
+.capture {
+  overflow: hidden;
+  border: 1px solid #ffffff1a;
+  border-radius: 13px;
+  background: #1f1f22;
+}
+.capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.35s ease;
+}
+.caption {
+  margin-top: 16px;
+  align-items: flex-start;
+  gap: 12px;
+}
+.caption span {
+  color: #d8d8dd;
+  border: 1px solid #ffffff45;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.caption h2 {
+  font-size: 18px;
+  font-weight: 520;
+  line-height: 27px;
+}
+.caption em {
+  font-size: 15px;
+  color: #d1d1d7;
+  font-weight: 400;
+  font-style: normal;
+  margin-left: 6px;
+  white-space: nowrap;
+  display: inline-block;
+}
+.caption p {
+  font-size: 14px;
+  color: #adadb5;
+  line-height: 1.55;
+  margin-top: 3px;
+}
+.caption svg {
+  margin-left: auto;
+  height: 25px;
+  width: 25px;
+}
+.study-list a:hover img {
+  transform: scale(1.02);
+}
+.study-list a:hover span {
+  color: #181819;
+  background: white;
+}
+@media (max-width: 1080px) {
+  .study-list.phones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 4vw;
+  }
+  .phones .capture {
+    max-width: 295px;
+    margin: auto;
+  }
+}
+@media (max-width: 700px) {
+  .gallery-top button {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .gallery-top h1 {
+    font-size: 18px;
+  }
+  .study-list {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .caption {
+    margin-top: 10px;
+    gap: 9px;
+  }
+  .caption h2 {
+    font-size: 16px;
+  }
+  .caption p {
+    font-size: 13px;
+  }
+  .caption svg {
+    width: 20px;
+  }
+  .phones .caption {
+    gap: 6px;
+  }
+  .phones .caption em,
+  .phones .caption svg {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  .gallery-top h1 {
+    font-size: 16px;
+  }
+  .gallery-top button {
+    padding: 0 7px;
+  }
+}
+.credits {
+  margin-top: 3svh;
+  color: #b6b6bf;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.credits summary {
+  cursor: pointer;
+  width: fit-content;
+  line-height: 44px;
+}
+.credits a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

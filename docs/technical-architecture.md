@@ -1,99 +1,24 @@
-# 🚀 Kuki's Personal Website - 技术架构解析
+# 星球作品集
 
-本文档旨在详细解析本网站的技术栈、核心组件及其交互方式，为项目的维护和未来扩展提供清晰的指引。
+## 浏览路径
 
----
+导航、介绍、个人资料、项目星和作品列表保留在同一个 HTML 文档中。访客可以滚动、使用键盘，也可以用链接直达任意内容。前两颗星球只供观赏。第三颗的着陆链接覆盖星体，旁边有等效的文字入口。旧的 `#products` 仍能指向作品列表。其他路径使用 404 页面。
 
-## 1. 项目核心结构分析
+首页的职业和联系方式沿用原资料，个人背景参考 [Kuki 的 GitHub 主页](https://github.com/kuk1song)。当前作品来自 [Tab Mission](https://github.com/kuk1song/Tab-Mission)、[VibeOne](https://github.com/kuk1song/vibeone) 和 [treesight](https://github.com/kuk1song/treesight)。封面是功能示意图，卡片提供演示、版本或使用说明链接。
 
-本网站采用现代化的前端技术栈，构建了一个高度动态和交互式的单页面应用（SPA）。
+## 场景与性能
 
-- **框架**: [**React**](https://react.dev/) - 采用组件化思想构建用户界面。
-- **构建工具**: [**Vite**](https://vitejs.dev/) - 提供极速的开发服务器和优化的构建流程。
-- **语言**: [**TypeScript**](https://www.typescriptlang.org/) - 为JavaScript提供静态类型检查，增强了代码的健壮性和可维护性。
-- **样式**: [**Tailwind CSS**](https://tailwindcss.com/) - 一个功能类优先的CSS框架，用于快速构建自定义设计。
+- Blender 离线渲染地形、植被、建筑、云层和光影。渲染脚本和重建命令见 [README](../README.md)。桌面与手机使用不同分辨率的透明 WebP。星球视角固定，浏览器按滚动位置计算走位和远近。
+- 首屏素材在 HTML 中按媒体条件预加载。React 用相同的断点选图，避免 WebKit 重复下载。其余图片交给浏览器懒加载，浏览器可能提前获取临近屏幕的素材。参见 [web.dev 的 LCP 加载建议](https://web.dev/articles/optimize-lcp)。
+- `useFlight` 在布局变化时用 ResizeObserver 测量行星位置和 SVG 曲线。滚动时每帧最多调度一次更新。画布只在尺寸变化时重绘星空。项目星的点击范围独立于漂浮动画。
+- 竖屏航线沿正文两侧飞行。系统偏好和手动开关都能关闭缩放、飞行和循环动画。测试同时检查键盘跳转和触控布局。参考 [MDN 的减少动态效果说明](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/%40media/prefers-reduced-motion) 和 [WCAG 2.2 点击区域标准](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)。
+- 声音默认关闭，打开后通过 Web Audio 合成。页面不可见时暂停。数字宠物按需载入，可拖动、使用方向键、播放动作、发射光束或返回充电。隐藏时卸载组件并清理计时器。移动端可点 Dock 直接充电。
+- 原有 Google Analytics 配置保留在生产入口，开发和本地预览跳过加载。第三方脚本、真实网络和设备温度均会影响在线结果。
 
----
+## 验证边界
 
-## 2. 核心技术与实现
+`npm test` 使用 Chromium 桌面环境和 WebKit 手机模拟环境，覆盖正常与减少动态效果两种模式、横竖屏尺寸、原链接、项目入口、资源请求、键盘、宠物和 404。axe 自动检查严重与关键问题，仍需人工读屏和真机触控验证。
 
-### 2.1. 3D 场景与星际旅程 (`InterstellarJourney.tsx`)
+性能验收参考 [Core Web Vitals](https://web.dev/articles/vitals)，上线后应按设备分别观察第 75 百分位的 LCP、INP 和 CLS。本地构建的压缩体积及实验室测量无法代表实际用户数据。
 
-这是网站最具特色的部分，通过融合 3D 渲染和滚动驱动的动画，创造出沉浸式的“星际旅程”体验。
-
-- **3D 渲染库**: [**Three.js**](https://threejs.org/) 与 [**React Three Fiber (R3F)**](https://docs.pmnd.rs/react-three-fiber/getting-started/introduction)
-  - R3F 提供了一个声明式的、React-friendly 的方式来构建 Three.js 场景。
-  - **`<Canvas>`**: R3F 的核心组件，用于创建 WebGL 渲染上下文。
-  - **Drei**: R3F 的辅助库，提供了许多即用型组件，如 `<Stars>`、`<Sphere>` 等。
-
-- **相机系统 (`PerfectMirrorCamera`)**:
-  - 通过 `useFrame` 钩子，每一帧都根据滚动进度来更新相机的位置和视角。
-  - 路径由一个 `THREE.Vector3` 数组 (`pathPoints`) 定义。
-  - 视角由一个独立的 `customLookAtTargets` 数组定义，实现了相机路径和视角的解耦。
-
-### 2.2. 滚动驱动动画 (`Index.tsx`)
-
-我们使用 [**GSAP (GreenSock Animation Platform)**](https://gsap.com/) 及其 `ScrollTrigger` 插件来将滚动行为与2D和3D动画精确同步。
-
-- **时间线 (`gsap.timeline`)**: 创建一个总的动画时间线。
-- **`ScrollTrigger`**:
-  - `trigger`: 触发动画的元素（`mainRef`）。
-  - `scrub: 1`: 将动画进度与滚动条位置平滑地绑定（1秒延迟）。
-  - `start`, `end`: 定义动画开始和结束的滚动位置。
-
-- **2D 与 3D 联动**:
-  1. `Index.tsx` 通过 `handleScroll` 事件监听器计算出全局的滚动进度 `scrollProgress` (0 to 1)。
-  2. 这个 `scrollProgress` 作为 prop 传递给 `InterstellarJourney` 组件。
-  3. `InterstellarJourney` 内部的 `PerfectMirrorCamera` 使用这个 `scrollProgress` 来驱动3D相机在预设路径上移动。
-
-### 2.3. 硬件加速优化
-
-为了解决复杂DOM元素在变换（`scale`）时的性能问题，我们采用了强制硬件加速的技术。
-
-- **问题**: 对一个包含复杂子元素（如 `AboutSection`）的DOM节点应用 `scale` 变换，会导致浏览器使用CPU进行大量的“重排”（Reflow），从而引发卡顿。
-- **解决方案**:
-  - 使用 `transform: 'scale3d(1.5, 1.5, 1) translateZ(0)'` 替代 `scale: 2`。
-  - `scale3d` 和 `translateZ(0)` 会“欺骗”浏览器，让其认为这是一个3D变换任务。
-  - 浏览器会将这个动画任务交给GPU处理，将该DOM节点提升为一个独立的“图层”（Layer）。
-  - GPU直接对这个图层进行变换，避免了CPU昂贵的布局重新计算。
-
-### 2.4. 交互式数字宠物 (`DigitalPet.tsx` & Hooks)
-
-这是一个独立的、复杂的组件系统，拥有自己的状态管理和交互逻辑。
-
-- **状态管理**: 采用自定义 React Hooks（如 `usePetStateManager`, `usePetMovement` 等）来封装和管理宠物的各种状态（心情、能量、位置、可见性等）。
-- **交互**: 通过事件监听器处理键盘（空格发射激光）和鼠标/触摸（拖动）交互。
-- **性能**: 通过 `requestAnimationFrame` 和 `useCallback` 等技术进行性能优化，确保宠物动画的流畅性。
-
----
-
-## 3. 项目结构概览
-
-```
-/
-├── public/
-│   └── og-image.png        # 社交媒体预览图
-├── src/
-│   ├── components/
-│   │   ├── AboutSection.tsx      # “关于我”内容区
-│   │   ├── DigitalPet.tsx      # 数字宠物主组件
-│   │   ├── HeroSection.tsx       # 首页英雄区
-│   │   ├── InterstellarJourney.tsx # 3D星际旅程核心
-│   │   ├── Navigation.tsx        # 顶部导航栏
-│   │   └── ProductsSection.tsx     # “产品”内容区
-│   ├── hooks/
-│   │   ├── usePetStateManager.ts # 宠物状态管理
-│   │   └── ...                   # 其他宠物相关Hooks
-│   ├── pages/
-│   │   └── Index.tsx             # 网站主页面，集成所有组件和动画
-│   ├── App.tsx                 # 应用根组件，设置路由
-│   ├── main.tsx                # 应用入口文件
-│   └── index.css               # 全局样式和Tailwind配置
-├── docs/                       # 项目文档
-│   ├── 技术架构.md
-│   ├── 功能路线图.md
-│   └── 问题日志.md
-├── index.html                  # HTML入口
-├── package.json
-└── vite.config.ts
-``` 
+早期实时 WebGL 和 GSAP 方案的决策记录保留在 [ADR](adr/) 中。

@@ -1,227 +1,186 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import ChargingStation from '@/components/ChargingStation';
-import PetControls from '@/components/PetControls';
-import PetDisplay from '@/components/PetDisplay';
-import PetInfoPanel from '@/components/PetInfoPanel';
-import PetVisibilityToggle from '@/components/PetVisibilityToggle';
-import PetEffectsRenderer from '@/components/PetEffectsRenderer';
-import { usePetMovement } from '@/hooks/usePetMovement';
-import { usePetActions } from '@/hooks/usePetActions';
-import { usePetEnergy } from '@/hooks/usePetEnergy';
-import { usePetCollisions } from '@/hooks/usePetCollisions';
-import { usePetStateManager } from '@/hooks/usePetStateManager';
-import { usePetInteractionHandlers } from '@/hooks/usePetInteractionHandlers';
+import { useEffect, useRef, useState } from 'react'
+import { BatteryCharging, Bot, Zap } from 'lucide-react'
+import LaserBeam from './LaserBeam'
 
-const trackPetEvent = (eventName: string, parameters: any = {}) => {
-  if (typeof window !== 'undefined' && window.gtag) {
-    window.gtag('event', eventName, {
-      event_category: 'pet_interaction',
-      event_label: eventName,
-      ...parameters
-    });
-    console.log(`🐾 Pet event tracked: ${eventName}`, parameters);
+type Point = { x: number; y: number }
+const clamp = ({ x, y }: Point) => ({
+  x: Math.max(28, Math.min(innerWidth - 28, x)),
+  y: Math.max(86, Math.min(innerHeight - 96, y)),
+})
+const arrows = ['ArrowUp', 'ArrowDown', 'ArrowRight', 'ArrowLeft']
+
+function track(name: string) {
+  window.gtag?.('event', name, { event_category: 'pet_interaction' })
+}
+
+export default function DigitalPet({ reduced, onClose }: { reduced: boolean; onClose: () => void }) {
+  const [point, setPoint] = useState(() => clamp({ x: innerWidth * 0.7, y: innerHeight * 0.47 }))
+  const [energy, setEnergy] = useState(100)
+  const [laser, setLaser] = useState(false)
+  const [dance, setDance] = useState(0)
+  const [dragging, setDragging] = useState(false)
+  const dock = useRef<HTMLButtonElement>(null)
+  const [home, setHome] = useState<Point>()
+  const nearby = home && Math.hypot(home.x - point.x, home.y - point.y) < 75
+  const charging = nearby && !laser && energy < 100
+  const latest = useRef({ energy, laser, onClose })
+  latest.current = { energy, laser, onClose }
+
+  function fire() {
+    if (latest.current.energy < 6 || latest.current.laser) return
+    setLaser(true)
+    setEnergy((e) => Math.max(0, e - 6))
+    setPoint((p) => clamp({ ...p, y: p.y - 15 }))
   }
-};
 
-const DigitalPet = () => {
-  const chargingStationPosition = { x: 80, y: 80 };
-  const initialPosition = { x: chargingStationPosition.x + 40, y: chargingStationPosition.y + 40 };
-  
-  const { collision, checkCollisions } = usePetCollisions();
-  
-  const {
-    mood,
-    setMood,
-    lastInteraction,
-    setLastInteraction,
-    isVisible,
-    setIsVisible,
-    customMessage,
-    isNearAboutMe,
-    setIsNearAboutMe,
-    hasInteracted,
-    setHasInteracted
-  } = usePetStateManager({
-    onStateChange: () => {} // Empty callback since we're managing state locally
-  });
-
-  const { onPositionChange } = usePetInteractionHandlers({
-    position: { x: 0, y: 0 }, // Will be updated by usePetMovement
-    setLastInteraction,
-    setIsNearAboutMe,
-    setHasInteracted,
-    checkCollisions,
-    checkChargingStation: () => {}, // Will be updated by usePetEnergy
-    hasInteracted
-  });
-
-  const {
-    position,
-    isMoving,
-    handleMouseDown,
-    handleTouchStart,
-    setIsMoving,
-    updatePosition,
-    keysPressed
-  } = usePetMovement(initialPosition, isVisible, lastInteraction, onPositionChange);
-
-  // 充满电后自动播放的回调函数
-  const handleAutoPlay = useCallback(() => {
-    if (isVisible) {
-      actions.play();
-    }
-  }, [isVisible]);
-
-  const { energy, maxEnergy, isCharging, setEnergy, checkChargingStation } = usePetEnergy(
-    position,
-    chargingStationPosition,
-    setMood,
-    handleAutoPlay
-  );
-
-  const { actions, laserEffect, laserBeam, isLaserActive } = usePetActions(
-    position,
-    energy,
-    setEnergy,
-    setMood,
-    setLastInteraction,
-    setIsMoving,
-    updatePosition
-  );
-
-  const handleLaser = useCallback(() => {
-    console.log('handleLaser called, energy:', energy, 'isVisible:', isVisible);
-    if (!isVisible) return;
-    
-    // 追踪激光事件
-    trackPetEvent('pet_laser_keyboard', {
-      pet_energy: energy,
-      position_x: position.x,
-      position_y: position.y,
-      trigger: 'spacebar'
-    });
-    
-    actions.laser();
-    if (!hasInteracted) {
-      setHasInteracted(true);
-    }
-  }, [actions.laser, energy, isVisible, hasInteracted, position]);
-
-  // Keyboard laser action
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      console.log('Key pressed:', e.key, 'isVisible:', isVisible, 'target:', e.target);
-      
-      const target = e.target as HTMLElement;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-        return;
-      }
-      
-      if (!isVisible) return;
-      
-      if (e.key === ' ' || e.code === 'Space') {
-        e.preventDefault();
-        e.stopPropagation();
-        console.log('Space key pressed, triggering laser');
-        handleLaser();
-      }
-    };
+    function layout() {
+      const box = dock.current.getBoundingClientRect()
+      setHome({ x: box.x + box.width / 2, y: box.bottom + 38 })
+      setPoint(clamp)
+    }
+    layout()
+    window.addEventListener('resize', layout)
+    return () => window.removeEventListener('resize', layout)
+  }, [])
 
-    document.addEventListener('keydown', handleKeyDown, { capture: true });
-    console.log('Event listener added for keydown');
-    
+  useEffect(() => {
+    if (!laser) return
+    const drain = setInterval(() => setEnergy((e) => Math.max(0, e - 1)), 80)
+    const stop = setTimeout(() => setLaser(false), 1000)
     return () => {
-      document.removeEventListener('keydown', handleKeyDown, { capture: true });
-      console.log('Event listener removed for keydown');
-    };
-  }, [isVisible, handleLaser]);
-
-  // Enhanced mouse interaction tracking
-  const handleEnhancedMouseDown = (e: React.MouseEvent) => {
-    trackPetEvent('pet_drag_start', {
-      pet_energy: energy,
-      pet_mood: mood,
-      position_x: position.x,
-      position_y: position.y,
-      trigger: 'mouse'
-    });
-    
-    handleMouseDown(e);
-    if (!hasInteracted) {
-      setHasInteracted(true);
+      clearInterval(drain)
+      clearTimeout(stop)
     }
-  };
+  }, [laser])
+  useEffect(() => {
+    if (!energy) setLaser(false)
+  }, [energy])
+  useEffect(() => {
+    if (!charging) return
+    const timer = setInterval(() => setEnergy((e) => Math.min(100, e + 2)), 100)
+    return () => clearInterval(timer)
+  }, [charging])
+  const wasCharging = useRef(false)
+  useEffect(() => {
+    if (wasCharging.current && energy === 100 && !reduced) setDance((d) => d + 1)
+    wasCharging.current = charging
+  }, [charging, energy, reduced])
 
-  // Enhanced touch interaction tracking
-  const handleEnhancedTouchStart = (e: React.TouchEvent) => {
-    trackPetEvent('pet_touch_start', {
-      pet_energy: energy,
-      pet_mood: mood,
-      position_x: position.x,
-      position_y: position.y,
-      trigger: 'touch'
-    });
-    
-    handleTouchStart(e);
-    if (!hasInteracted) {
-      setHasInteracted(true);
+  useEffect(() => {
+    const keys = new Set<string>()
+    let frame = 0,
+      last = 0
+    function step(time: number) {
+      const speed = Math.min(20, time - last) * 0.4
+      last = time
+      const x = Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))
+      const y = Number(keys.has('ArrowDown')) - Number(keys.has('ArrowUp'))
+      const distance = speed / (Math.hypot(x, y) || 1)
+      setPoint((p) => clamp({ x: p.x + x * distance, y: p.y + y * distance }))
+      frame = requestAnimationFrame(step)
     }
-  };
-
-  const toggleVisibility = () => {
-    setIsVisible(prev => !prev);
-  };
-
+    function clear() {
+      cancelAnimationFrame(frame)
+      frame = 0
+      keys.clear()
+    }
+    function down(e: KeyboardEvent) {
+      if (e.key === 'Escape') return latest.current.onClose()
+      if (
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        (e.target as HTMLElement)?.closest('textarea,input,select,[contenteditable]')
+      )
+        return
+      if (arrows.includes(e.key)) {
+        e.preventDefault()
+        keys.add(e.key)
+        if (!frame) frame = requestAnimationFrame(step)
+      }
+      if (e.code === 'Space' && !(e.target as HTMLElement)?.closest('a,button')) {
+        e.preventDefault()
+        if (!e.repeat) {
+          track('pet_laser_keyboard')
+          fire()
+        }
+      }
+    }
+    function up(e: KeyboardEvent) {
+      keys.delete(e.key)
+      if (!keys.size) clear()
+    }
+    window.addEventListener('blur', clear)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      clear()
+      window.removeEventListener('blur', clear)
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  }, [])
+  const message = laser
+    ? 'Zap!'
+    : charging
+      ? 'Charging…'
+      : energy < 10
+        ? 'Tap Dock'
+        : dance && reduced
+          ? 'Yay!'
+          : 'Hi!'
   return (
-    <>
-      <PetEffectsRenderer
-        position={position}
-        isMoving={isMoving}
-        isVisible={isVisible}
-        laserEffect={laserEffect}
-        isCharging={isCharging}
-        laserBeam={laserBeam}
-        collision={collision}
-      />
-
-      <ChargingStation 
-        isCharging={isCharging}
-        energy={energy}
-        maxEnergy={maxEnergy}
-        onChargingComplete={() => {}}
-      />
-
-      <PetVisibilityToggle 
-        isVisible={isVisible}
-        onToggle={toggleVisibility}
-      />
-      
-      <PetDisplay 
-        position={position}
-        mood={mood}
-        isVisible={isVisible}
-        onMouseDown={handleEnhancedMouseDown}
-        onTouchStart={handleEnhancedTouchStart}
-        customMessage={customMessage}
-        energy={energy}
-        isCharging={isCharging}
-        isLaserActive={isLaserActive}
-      />
-      
-      {isVisible && (
-        <>
-          <PetControls 
-            energy={energy}
-            onLaser={handleLaser}
-            onPlay={actions.play}
-            isLaserActive={isLaserActive}
-          />
-          
-          <PetInfoPanel isVisible={isVisible} />
-        </>
-      )}
-    </>
-  );
-};
-
-export default DigitalPet;
+    <aside className="pet" aria-label="Minibot">
+      <button
+        ref={dock}
+        className="dock"
+        onClick={() => setPoint(clamp(home))}
+        title="Return Minibot to charge"
+      >
+        <BatteryCharging /> Dock · {energy}%
+      </button>
+      {laser && <LaserBeam laserBeam={{ x: point.x, startY: point.y, endY: innerHeight }} />}
+      <div
+        className="minibot"
+        style={{ transform: `translate3d(${point.x - 26}px,${point.y - 26}px,0)` }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          setDragging(true)
+          track(e.pointerType === 'touch' ? 'pet_touch_start' : 'pet_drag_start')
+        }}
+        onLostPointerCapture={() => setDragging(false)}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) setPoint(clamp({ x: e.clientX, y: e.clientY }))
+        }}
+      >
+        <div key={dance} className={dance && !dragging ? 'dance dance-' + (dance % 4) : ''}>
+          <span>{message}</span>
+          <Bot aria-hidden="true" />
+        </div>
+      </div>
+      <div className="pet-actions">
+        <span>Drag or use arrow keys</span>
+        <button
+          onClick={() => {
+            track('pet_play_button')
+            setDance((d) => d + 1)
+          }}
+        >
+          Play
+        </button>
+        <button
+          onClick={() => {
+            track('pet_laser_button')
+            fire()
+          }}
+          disabled={laser || energy < 6}
+        >
+          <Zap />
+          Laser
+        </button>
+      </div>
+    </aside>
+  )
+}
