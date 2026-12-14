@@ -10,7 +10,12 @@ for (const mobile of [false, true]) {
     ? webkit.launch()
     : chromium.launch({ args: ['--enable-unsafe-swiftshader'] }))
   try {
-    for (const view of ['orbit', 'flight', 'folio', 'dusk']) {
+    const views = ['orbit', 'flight', 'folio', 'dusk']
+    const shots = views.flatMap((view) =>
+      view === 'flight' ? ['flight', 'flight-eclipse', 'flight-polar'] : [view],
+    )
+    for (const shot of shots) {
+      const [view, route] = shot.split('-')
       const page = await browser.newPage({
         viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
         deviceScaleFactor: mobile ? 2 : 1,
@@ -18,7 +23,7 @@ for (const mobile of [false, true]) {
         hasTouch: mobile,
       })
       const url = origin + (view === 'orbit' ? '/' : '/studies/?view=' + view)
-      await page.goto(url, { waitUntil: 'networkidle' })
+      await page.goto(route ? url + '&route=' + route : url, { waitUntil: 'networkidle' })
       if (view === 'flight') await page.waitForSelector('canvas[data-ready]')
       await page.evaluate(() => document.fonts.ready)
       await page.evaluate(() =>
@@ -29,7 +34,7 @@ for (const mobile of [false, true]) {
             .map((anim) => anim.finished.catch(() => {})),
         ),
       )
-      const name = view + (mobile ? '-phone' : '')
+      const name = shot + (mobile ? '-phone' : '')
       const input = await page.screenshot({ path: target + '/' + name + '.png' })
       execFileSync(
         'cwebp',
@@ -47,12 +52,10 @@ for (const mobile of [false, true]) {
         ],
         { input },
       )
-      if (view === 'flight' && !mobile)
+      if (shot === 'flight' && !mobile)
         for (const id of ['about', 'station', 'work']) {
           await page.locator('#' + id).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
-          await page.evaluate(
-            () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-          )
+          await page.waitForTimeout(650)
           await page.screenshot({ path: target + '/flight-' + id + '.png' })
         }
       await page.close()

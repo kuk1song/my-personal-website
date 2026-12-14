@@ -1,168 +1,269 @@
 #version 300 es
 precision highp float;
 uniform vec2 viewport;
-uniform float time;
+uniform float time,seconds;
 uniform vec2 pointer;
-uniform sampler2D earth,galaxy,storms,night;
+uniform int route;
+uniform sampler2D earth,galaxy,storms,night,cloud,bands,moon,coast;
 out vec4 color;
 
+const float PI=3.14159265;
 mat2 turn(float a){
   float c=cos(a), s=sin(a);
   return mat2(c,s,-s,c);
 }
-vec2 uv(vec3 n){
-  return vec2(atan(n.z,n.x)*.15915494+.5,acos(clamp(n.y,-1.,1.))*.31830989);
+vec2 uv(vec3 n) {
+  return vec2(atan(n.x,-n.z)*.15915494+.5, acos(clamp(n.y,-1.,1.))*.31830989);
 }
-float noiseAt(vec2 xy){return textureLod(storms, xy,0.).r;}
 float hash(vec2 p){
   vec3 p3=fract(p.xyx*.1031);
   p3+=dot(p3,p3.yzx+33.33);
   return fract((p3.x+p3.y)*p3.z);
 }
-float stars(vec2 p,float scale){
+// Subpixel, angularly fixed pinpoints. The large-scale structure comes from the panorama.
+vec3 pinpoints(vec2 p,float scale,float density){
   vec2 q=p*scale;
-  vec2 cell=floor(q);
-  float h=hash(cell);
-  float d=length(fract(q)-.18-.64*vec2(hash(cell+15.),hash(cell-5.)));
-  return smoothstep(.83,1.,h)*(.56*exp(-d*d*520.)+.08*exp(-d*d*40.));
+  vec2 id=floor(q);
+  float h=hash(id);
+  vec2 v=fract(q)-.18-.64*vec2(hash(id+1.),hash(id-3.));
+  float r=dot(v,v);
+  float w=clamp(.89*scale/viewport.y,.042,.14);
+  float energy=pow(max((h-density)/(1.-density),0.),4.);
+  vec3 tint=mix(vec3(.57,.74,1.),vec3(1.,.89,.71),hash(id-.5));
+  return tint*energy*(exp(-r/(w*w)*1.6)+.14*exp(-r*36.));
 }
-float ringPattern(float r){
-  float t=(r-1.23)/.99;
+vec3 sky(vec3 d,float yaw,float pitch,float roll){
+  d.xy=turn(roll)*d.xy;
+  d.yz=turn(pitch)*d.yz;
+  d.xz=turn(yaw)*d.xz;
+  vec2 p=uv(d);
+  vec2 st=(p-.5)*vec2(1.,2.73)+.5;
+  float border=1.-smoothstep(.405,.50,abs(st.y-.5));
+  vec3 photo=textureLod(galaxy,st,0.).rgb;
+  vec3 tint=route==1?vec3(1.02,.76,.61):vec3(.71,.86,1.13);
+  float v=max(photo.r,photo.b);
+  vec3 rgb=vec3(.008,.015,.033)+photo*tint*border*smoothstep(.015,.43,v)*.83;
+  vec2 angular=p*vec2(2.,1.)*PI;
+  rgb+=pinpoints(angular,76.,.76)*1.18+pinpoints(angular,199.,.73)*.60;
+  return rgb;
+}
+float noiseAt(vec2 xy){return textureLod(storms, xy,0.).r;}
+vec3 flare(vec3 d,vec3 sun,float power) {
+  vec2 v=d.xy-sun.xy;
+  float r=length(d-sun);
+  vec3 light=vec3(1.,.53,.21)*(.49*exp(-7.*r)+.77*exp(-31.*r));
+  light+=vec3(1.,.84,.6)*(.015/(.002+r))*exp(-5.*r);
+  light+=vec3(1.,.76,.49)*exp(-780.*abs(v.y))*exp(-4.6*abs(v.x))*.52;
+  light+=vec3(1.,.82,.52)*.28*exp(-1800.*abs(v.y-v.x*.58))*exp(-19.*r);
+  return light*power;
+}
+void rock(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 light,float spin){
+  float b=dot(axis,d);
+  if(b<=0.)return;
+  float h=length(d*b-axis)/radius;
+  if(h>1.)return;
+  vec3 n=normalize(d*(b-radius*sqrt(1.-h*h))-axis);
+  float k=dot(light,n);
+  n.xz=turn(spin)*n.xz;
+  vec3 stone=textureLod(moon,uv(n),clamp(log2(211./(viewport.y*radius)),0.,6.)).rgb;
+  rgb=vec3(.006,.009,.017)+stone*(.021+pow(max(k,0.),.65)*vec3(1.31,1.24,1.16));
+}
+float ringPattern(float t, float pixel){
   float dust=noiseAt(vec2(t*.35,.27));
-  float bands=.52+.19*sin(82.*t)+.07*sin(218.*t)+.13*sin(521.*t);
-  float density=.21+.44*dust+.27*bands;
-  density*=smoothstep(.0,.11,t)*(1.-smoothstep(.91,1.,t));
-  density*=1.-.91*smoothstep(.01,.016,.03-abs(t-.64));
-  density*=1.-.8*smoothstep(.0,.006,.009-abs(t-.84));
-  return clamp(density,0.,1.);
+  float fine=1.-smoothstep(.002,.013,pixel);
+  float grains=.4+.2*sin(t*92.)+.12*sin(277.*t)+fine*(.14*sin(705.*t)+.19*sin(t*1591.));
+  float a=mix(.72,.36,smoothstep(.43,.58,t))+.48*(dust-.4)+.48*grains;
+  a*=smoothstep(0.,.20,t)*(1.-smoothstep(.93,1.,t));
+  a*=1.-.94*(1.-smoothstep(.018,.027,abs(t-.64)));
+  a*=1.-.72*(1.-smoothstep(.001,.006,abs(t-.837)));
+  return clamp(a,0.,.97);
 }
-// Analytic ray intersections. Distances are in scene units, not astronomical scale.
-void body(inout vec3 rgb,vec3 d,vec3 c,float radius,int kind,float weight){
-  if(weight<=.001) return;
-  vec3 start=rgb;
-  float b=dot(c,d);
+// Coordinates in the camera's orbital frame. Rings, planet and shadows share the same pole.
+void giant(inout vec3 rgb,vec3 d,vec3 axis,float radius,float arc,float opening,float bank) {
+  float b=dot(axis,d);
+  if(b<=0.)return;
+  vec3 side=normalize(cross(axis,vec3(0,1,0)));
+  vec3 north=cross(side,axis);
+  vec3 pole=(cos(bank)*north+sin(bank)*side)*cos(opening)-axis*sin(opening);
+  vec3 east=normalize(cross(pole,-axis));
+  vec3 face=cross(east,pole);
+  vec3 sun=normalize(vec3(-.86,.46,.14+sin(arc)*.53));
+  vec3 edge=b*d-axis;
+  float h=length(edge)/radius;
+  float hit=10.;
+  if(h<1.){
+    hit=b-radius*sqrt(1.-h*h);
+    vec3 n=normalize(d*hit-axis);
+    float a=dot(n,pole);
+    vec3 q=vec3(dot(n,east),a,-dot(n,face));
+    q.xz=turn(-.37+arc+seconds*.009)*q.xz;
+    vec2 p=uv(q);
+    p.x+=.003*sin(33.*a+seconds*.033)+.003*noiseAt(p*5.+seconds*.001);
+    p.y=.063+.874*p.y;
+    vec3 paint=textureLod(bands,p,0.).rgb;
+    float u=-a/dot(sun,pole);
+    float shadow=u>0.?ringPattern((length(n+u*sun)-1.21)/1.07,.008):0.;
+    float light=dot(n,sun);
+    paint=pow(paint,vec3(1.42))*vec3(1.45,1.12,.87);
+    if(route==2)paint=paint.bgr*vec3(.92,1.14,1.08);
+    rgb=vec3(.011,.012,.021)+paint*(.046+pow(max(light,0.),.55)*(1.-.74*shadow));
+    rgb+=vec3(1.,.75,.56)*pow(1.+min(0.,dot(n,d)),3.)*max(light,0.)*.63;
+  } else {
+    rgb+=vec3(1.,.69,.36)*exp(-(h-1.)*73.)*.4*max(dot(normalize(edge),sun),0.);
+  }
+  float r=dot(axis,pole)/dot(d,pole);
+  vec3 pos=(r*d-axis)/radius;
+  float lengthR=length(pos);
+  if(r>0. && r<hit && lengthR>1.21 && lengthR<2.28){
+    float shadow=dot(pos,sun)<0.?smoothstep(.92,1.07,length(pos-sun*dot(pos,sun))):1.;
+    float pixel=r/max(.01,abs(dot(d,pole)))/(radius*viewport.y);
+    vec3 dust=(route==2?vec3(.64,.82,1.):vec3(1.,.84,.68))*(.45+.53*noiseAt(vec2(lengthR,.7)));
+    float intensity=dot(-axis,pole)*dot(sun,pole)<0.?.49:1.;
+    rgb=mix(rgb,dust*(.09+.91*shadow)*intensity,ringPattern((lengthR-1.21)/1.07,pixel));
+  }
+}
+// Separate ground, night emission and moving weather. The limb is measured in projected radii.
+void world(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 sun,float longitude,float tilt,bool port,bool polar){
+  float b=dot(axis,d);
   if(b<0.)return;
-  float impact=length(c-b*d);
-  float gap=impact/radius-1.;
-  float t=1000.;
-  vec3 l=normalize(vec3(-.84,.5,-.09));
-  vec3 ringNormal=normalize(vec3(-.36,.91,.4));
-  vec3 atm=vec3(.59,.72,1.);
-  if(kind==0)l=normalize(vec3(.29,.065,-1.));
-  if(kind==1) atm=vec3(1.,.61,.3);
-  if(kind==2){atm=vec3(.58,.55,1.);l=normalize(vec3(.7,.5,-.32));}
-  float day=clamp(dot(normalize(b*d-c),l)+.23,.02,1.);
-  if(gap<0.){
-    t=b-sqrt(max(0.,radius*radius-impact*impact));
-    vec3 n=normalize(d*t-c);
-    float face=clamp(-dot(n,d),0.,1.);
-    float sun=dot(n,l);
-    float f=pow(1.-face,3.);
-    vec3 base=vec3(0.);
-    if(kind==0 || kind==2) {
-      vec3 v=n;
-      v.yz=turn(kind==0?1.18:.21)*v.yz;
-      vec2 p=uv(v)+vec2(-.18+.066*time,0.);
-      vec3 tex=textureLod(earth,p,.1).rgb;
-      float land=smoothstep(-.05,.14,tex.r-tex.b);
-      float cloud=noiseAt(p*vec2(2.,2.)+.07);
-      float swirl=noiseAt(p*vec2(5.,5.)+cloud*.012);
-      float sky=smoothstep(.38,.93,cloud+.21*swirl-.11);
-      float dusk=smoothstep(-.28,.6,sun);
-      vec3 terrain=mix(vec3(.014,.064,.125),tex*.56,land);
-      float cell=hash(floor(p*vec2(4800.,2400.)));
-      float city=smoothstep(.74,.97,cell)*smoothstep(.58,.87,swirl)*land;
-      float lamps=textureLod(night,p,.05).r;
-      vec3 lights=vec3(1.,.58,.22)*smoothstep(.085,.55,lamps)*1.6;
-      if(kind==2){
-        terrain=vec3(.14,.08,.23)*(.35+tex.r*3.);
-        lights=vec3(1.,.62,.76)*(city+2.*smoothstep(.095,.46,lamps));
-      }
-      vec3 cloudLight=kind==0?vec3(.76,.85,1.):vec3(.71,.55,.92);
-      base=mix(terrain,cloudLight,sky*.83)*(.13+.85*dusk);
-      base+=lights*(1.-dusk)*(1.-.6*sky);
-      base+=atm*vec3(.33,.55,.96)*(.04+.65*dusk)*pow(1.-face,1.65);
-      base+=atm*day*f*.46;
-    } else if(kind==1){
-      float a=dot(n,ringNormal);
-      vec2 p=uv(n);
-      float bands=a+.038*(noiseAt(p*1.3)-.5)+.008*(noiseAt(p*6.)-.5);
-      float stripe=sin(24.*bands)+.26*sin(90.*bands)+.16*sin(212.*bands)+.14*sin(415.*bands);
-      base=mix(vec3(.43,.2,.11),vec3(1.,.84,.61),.65+.21*stripe+.07*sin(767.*bands));
-      float u=-a/dot(l,ringNormal);
-      float shadow=u>0.?ringPattern(length(n+u*l)):0.;
-      base*=.034+pow(max(0.,sun),.59)*(1.-.84*shadow);
-      base+=atm*f*day*.4;
-    } else {
-      float crater=noiseAt(uv(n)*1.25);
-      base=vec3(.78,.82,.86)*(.25+.68*crater)*(.028+max(0.,sun));
+  vec3 edge=b*d-axis;
+  float h=length(edge)/radius;
+  float gap=h-1.;
+  vec3 tangent=normalize(edge);
+  float rim=clamp(dot(tangent,sun)+.12,.045,1.);
+  if(!port)rim=polar?.40:.72;
+  vec3 gas=port?vec3(.33,.39,1.):vec3(.12,.48,1.);
+  if(h<1.) {
+    vec3 n=normalize(d*(b-radius*sqrt(1.-h*h))-axis);
+    float mu=clamp(-dot(d,n),0.,1.);
+    float sunDot=dot(n,sun);
+    float day=smoothstep(-.19,.47,sunDot);
+    float spec=pow(max(dot(reflect(d,n),sun),0.),70.);
+    n.yz=turn(tilt)*n.yz;
+    n.x=-n.x;
+    n.xz=turn(longitude+seconds*(port?.006:.0038))*n.xz;
+    vec2 p=uv(n);
+    float lod=clamp(log2(490./(radius*viewport.y*max(.13,mu)))-.75,0.,4.);
+    vec3 ground=textureLod(earth,p,lod).rgb;
+    vec2 weather=p+vec2(.13+seconds*.00051,0.);
+    float vapor=textureLod(cloud,weather,max(0.,lod-.6)).r;
+    float wisps=textureLod(cloud,weather*vec2(3.,2.)+vec2(.07,seconds*.00017),0.).r;
+    float shade=textureLod(cloud,weather+vec2(.0013,-.0012),lod).r;
+    float cloudiness=min(.94,pow(vapor,.82)*(.91+.42*wisps));
+    float land=smoothstep(-.13,.007,ground.r-ground.b);
+    vec3 ocean=vec3(.009,.058,.17)+spec*vec3(.94,.77,.48);
+    vec3 terrain=mix(ocean,ground*vec3(.92,1.04,1.13),land)*(1.-shade*.78);
+    float emission=textureLod(night,p,lod).r;
+    // A higher-resolution Black Marble crop keeps coastal lights legible in low orbit.
+    vec2 local=(p*vec2(13500.,6750.)-vec2(4950.,1180.))/vec2(4096.,2048.);
+    vec2 blend=smoothstep(vec2(0.),vec2(.045),min(local,1.-local));
+    float highRes=textureLod(coast,local,max(0.,lod-.33)).r;
+    emission=mix(emission,highRes+.067,blend.x*blend.y);
+    vec3 cities=vec3(1.,.61,.3)*pow(smoothstep(.094,.93,emission),.66)*1.38;
+    if(port){
+      terrain=vec3(.066,.06,.154)*(.36+ground.r*3.1)+land*vec3(.17,.13,.26);
+      cities=vec3(1.,.66,.47)*smoothstep(.085,.8,emission)*2.1;
     }
-    rgb=mix(rgb,base,smoothstep(0.,.002,-gap));
-  }
-  if(kind!=3) {
-    float h=max(0.,gap);
-    float glow=exp(-h*100.)*.38+exp(-h*19.)*.16;
-    rgb+=atm*glow*day*smoothstep(-.012,0.,gap);
-    if(kind==0){
-      rgb+=vec3(.08,.33,1.)*day*exp(-abs(gap)*155.)*.96;
-      rgb+=vec3(.2,.41,1.)*day*exp(-abs(gap)*11.)*.23;
-      rgb+=vec3(.4,.52,.8)*smoothstep(-.002,0.,gap)*exp(-h*420.);
+    vec3 ice=vec3(.84,.9,1.)*(.92+.19*wisps);
+    vec3 albedo=mix(terrain,ice,cloudiness);
+    vec3 irradiance=vec3(.015,.035,.075)+vec3(.154,.19,.285)*(.69+.54*rim);
+    irradiance+=mix(vec3(1.,.59,.39),vec3(.87,.92,1.),day)*smoothstep(-.16,.65,sunDot);
+    if(port)irradiance*=vec3(1.08,.82,1.26);
+    rgb=albedo*irradiance+cities*(1.-day)*(1.-.68*cloudiness);
+    rgb+=gas*vec3(.46,.79,1.)*pow(1.-mu,2.4)*(.12+rim*.88);
+    if(polar){
+      float a=sin(p.x*39.+.1*seconds)+.38*sin(p.x*91.);
+      float stripe=abs(p.y-.21-a*.019);
+      rgb+=vec3(.02,1.,.64)*exp(-stripe*93.)*(.45+.4*wisps)*(1.-day);
     }
   }
-  if(kind==1) {
-    float r=dot(c,ringNormal)/dot(d,ringNormal);
-    vec3 h=r*d-c;
-    float dist=length(h)/radius;
-    if(r>0. && r<t && dist>1.23 && dist<2.22) {
-      float shadow=dot(h,l)<0.?smoothstep(.96,1.04,length(h-l*dot(h,l))/radius):1.;
-      vec3 dust=vec3(1.,.81,.61)*(.48+.6*noiseAt(vec2(dist,.7)))*(.17+.84*shadow);
-      rgb=mix(rgb,dust,ringPattern(dist));
-    }
+  float g=abs(gap);
+  rgb+=gas*rim*(1.05*exp(-g*157.)+.25*exp(-g*24.));
+  rgb+=vec3(.63,.86,1.)*exp(-g*495.)*rim;
+  if(!port&&!polar)rgb+=vec3(1.,.48,.19)*exp(-abs(gap+.001)*370.)*pow(rim,5.);
+  if(polar && gap>-.025 && gap<.19){
+    float x=atan(tangent.x,tangent.y)+seconds*.009;
+    float base=.012+.012*sin(9.*x)+.004*sin(38.*x+.34*seconds);
+    float altitude=gap-base;
+    float rays=noiseAt(vec2(x*.24,seconds*.002))+noiseAt(vec2(x*.9,seconds*.005))*.32;
+    vec3 curtain=mix(vec3(.025,.87,.57),vec3(.31,.14,.56),smoothstep(.005,.084,altitude));
+    rgb+=curtain*exp(-abs(altitude)*(altitude>0.?28.:224.))*smoothstep(.12,.76,rays)*1.35;
   }
-  rgb=mix(start,rgb,weight);
 }
 void main() {
   vec2 screen=(gl_FragCoord.xy-.5*viewport)/viewport.y;
   float aspect=viewport.x/viewport.y;
-  float narrow=1.-smoothstep(.58,1.27,aspect);
-  float a=smoothstep(0.,1.,time), b=smoothstep(1.,2.,time);
-  vec3 camera=mix(vec3(0),vec3(0.,.1,-8.4),a);
-  camera=mix(camera,vec3(3.2,.15,-21.),b);
-  // Curve around the ring system instead of crossing the sphere on the way out.
-  camera.x-=(3.32-1.6*narrow)*sin(b*3.14159265);
-  float roll=.045-.15*sin(a*3.14159)+.14*sin(b*3.14159);
-  float pitch=mix(-.335,.01,a)+pointer.y*.009;
-  vec3 d=normalize(vec3(screen,-1.04));
+  float narrow=1.-smoothstep(.60,1.33,aspect);
+  float a=smoothstep(.01,.99,time), b=smoothstep(1.,2.,time), c=smoothstep(2.,3.,time);
+  float sweep=sin(PI*a);
+  float launch=sin(PI*b);
+  bool eclipse=route==1, polar=route==2;
+  float direction=eclipse?-1.:1.;
+  float roll=direction*((polar?.39:.205)*sweep-.245*launch+.095*c)+pointer.x*.012;
+  vec3 d=normalize(vec3(screen,-1.11));
   d.xy=turn(roll)*d.xy;
-  d.xz=turn(pointer.x*.012-.19*sin(time*3.14159)+.14*sin(b*3.14159265))*d.xz;
-  d.yz=turn(pitch)*d.yz;
-  vec3 starDir=d;
-  starDir.xy=turn(.46)*starDir.xy;
-  starDir.yz=turn(.05)*starDir.yz;
-  vec2 st=uv(starDir)+vec2(-.18,0.);
-  vec3 sky=textureLod(galaxy,st,.1).rgb;
-  vec3 rgb=vec3(.006,.011,.022)+sky*vec3(.35,.47,.74);
-  rgb+=vec3(.9,.91,1.)*(1.24*stars(d.xy,55.)+.8*stars(d.xy,103.));
-  vec3 origin=vec3(0.,-6.05,-4.4)-camera;
-  vec3 sat=vec3(1.95-1.95*narrow,.13+1.17*narrow,-14.)-camera;
-  vec3 port=vec3(1.61+1.59*narrow,-.15+1.18*narrow,-26.)-camera;
-  body(rgb,d,port,mix(1.71,.89,narrow),2,smoothstep(1.,1.41,time));
-  body(rgb,d,sat,mix(1.71,.73,narrow),1,smoothstep(.16,.57,time));
-  body(rgb,d,sat+vec3(-2.2,1.03,-.31),.156,3,smoothstep(.4,.72,time)*(1.-narrow));
-  body(rgb,d,vec3(-2.51+1.93*narrow,-.48,-4.9)-camera,.145,3,1.-a);
-  body(rgb,d,origin,3.5,0,1.-smoothstep(.28,.65,time));
-  // Solar disc at the tangent to the terrestrial limb, with atmospheric bloom.
-  vec3 axis=normalize(origin);
-  vec3 side=normalize(cross(axis,vec3(0,1,0)));
-  vec3 up=cross(side,axis);
-  float arc=mix(.53,.24,narrow);
-  float delta=asin(3.5/length(origin))+.002;
-  vec3 star=axis*cos(delta)+(up*cos(arc)+side*sin(arc))*sin(delta);
-  float r=length(d-star);
-  vec3 glow=vec3(1.,.61,.29)*(.48*exp(-9.*r)+.7*exp(-46.*r));
-  glow+=vec3(1.,.87,.69)*(.014/(.005+r))*exp(-5.*r);
-  glow+=vec3(1.,.64,.35)*.28*exp(-1100.*abs(d.y-star.y))*exp(-4.*r);
-  rgb+=glow*(1.-smoothstep(.01,.29,time));
-  rgb+=.014*(hash(gl_FragCoord.xy)-.5);
+  d.yz=turn(.018*pointer.y+.004*sin(.153*seconds))*d.yz;
+  d.xz=turn(pointer.x*.034+.007*sin(.125*seconds))*d.xz;
+  float yaw=direction*(-.39+1.04*a+1.24*b+.36*c)+seconds*.00078;
+  float pitch=mix(polar?.11:-.048,.25,a)-.45*b+.37*c;
+  vec3 rgb=sky(d,yaw,pitch,direction*((polar?.46:-.65)+.26*a+.88*b));
+  if(time>.63){
+    float arrive=smoothstep(1.17,1.99,time);
+    float size=mix(.0001,mix(.308,.147,narrow),arrive);
+    float x=mix(-.245*aspect,-.196*aspect,arrive)*(1.-narrow);
+    float y=mix(.035,.185*narrow,arrive)+.12*launch;
+    vec3 axis=normalize(vec3(x*(1.-c),y*(1.-c)-.87*c,-1.));
+    float orbit=(polar?-1.:1.)*(.93*arrive+1.18*c);
+    vec3 source=normalize(vec3(.92,.44,-.38+orbit*.27));
+    world(rgb,d,axis,mix(size,.55,c),source,1.28+orbit,.37+.31*c,true,false);
+  }
+  if(time<1.97){
+    // Approach the illuminated face, pass below/above the ring plane and bank away.
+    float enter=smoothstep(.019,.96,time);
+    float outArc=smoothstep(1.06,1.87,time);
+    float arc=direction*(-.89*(1.-enter)+outArc*1.41);
+    float x=mix(.53*aspect,.228*aspect,enter)*(1.-narrow)+outArc*.39;
+    float y=mix(-.28,.21*narrow,enter)+.145*sweep-.17*outArc;
+    float size=mix(.003,mix(.25,.122,narrow),enter)+outArc*.38;
+    vec3 axis=normalize(vec3(x,y,-1.));
+    axis.xz=turn(2.04*outArc*outArc)*axis.xz;
+    float opening=(polar?.56:.252)-.35*(1.-enter)+outArc*(polar?.38:-.66);
+    float bank=(eclipse?.37:-.36)+arc*.59;
+    if(time>.03){
+      giant(rgb,d,axis,size,arc,opening,bank);
+      vec3 sat=normalize(axis+vec3(-size*1.35,size*1.04,0.));
+      rock(rgb,d,sat,size*.094,normalize(vec3(-.94,.37,-.31)),arc);
+    }
+  }
+  if(time<.84){
+    // Limb-relative light keeps the sunrise attached as altitude and aspect change.
+    float exitArc=smoothstep(.055,.91,time);
+    float radius=(polar?.879:.78)+.066*sweep;
+    float angle=asin(radius)+mix(eclipse?.296:.094,1.43,exitArc);
+    vec3 axis=vec3(0.,-sin(angle),-cos(angle));
+    axis.xy=turn((polar?-.21:.07)-.69*sweep)*axis.xy;
+    vec3 side=normalize(cross(axis,vec3(0,1,0)));
+    vec3 up=cross(side,axis);
+    float bearing=mix(.292,.034,narrow)-.94*exitArc;
+    float delta=asin(radius)+.004;
+    vec3 sun=axis*cos(delta)+(up*cos(bearing)+side*sin(bearing))*sin(delta);
+    if(eclipse) {
+      vec3 disc=normalize(vec3(-.31*aspect*(1.-narrow)+2.35*exitArc,.19+.032*narrow+.87*exitArc,-1.));
+      float rad=mix(.106,.066,narrow)+exitArc*.09;
+      float gap=abs(length(cross(d,disc))-rad);
+      rgb+=vec3(1.,.46,.17)*(.5*exp(-gap*41.)+.95*exp(-gap*207.)+.14*exp(-gap*9.));
+      rock(rgb,d,disc,rad,disc,0.);
+      vec3 off=vec3(.87,.48,0.);
+      rgb+=flare(d,disc*sqrt(1.-rad*rad)+rad*normalize(off-disc*dot(off,disc)),.64);
+    }else{
+      vec3 m=normalize(vec3(-.261*aspect-.91*exitArc,.216+.047*narrow+.45*exitArc,-1.));
+      rock(rgb,d,m,mix(.032,.023,narrow)+sweep*.068,normalize(vec3(.84,-.25,-.58)),.3+.38*exitArc);
+    }
+    vec3 light=polar?normalize(vec3(.36,-.37,-1.)):sun;
+    world(rgb,d,axis,radius,light,(polar?-2.09:-2.92)+.98*exitArc,.71+.22*sweep,false,polar);
+    if(!polar&&!eclipse)rgb+=flare(d,sun,1.-smoothstep(.02,.51,exitArc));
+  }
+  rgb*=1.-.16*smoothstep(.21,1.,length(screen));
+  rgb+=.009*(hash(gl_FragCoord.xy)-.5);
   color=vec4(rgb,1.);
 }

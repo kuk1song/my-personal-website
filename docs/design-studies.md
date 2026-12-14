@@ -11,11 +11,23 @@ The public entry at `/` is Little Orbit. The separate Vite entry at `/studies/` 
 
 ## Deep Field
 
-The [shader](../studies/flight/space.frag) traces rays through a fictional planetary system. Distances, sunlight, atmospheric effects and the trajectory are artistic choices. The renderer redraws on scroll, resizing and mouse movement. Camera stills cover initial load, reduced motion and unavailable WebGL2. Audio starts on request. The soundtrack picker creates a browser object URL for the selected file. The file stays local and resets on reload.
+Deep Field is the current design direction as of 2026-12-14. Compare all three flights at [the route gallery](/studies/?view=paths). The selector changes the route in place. Use native scrolling to fly through the typography, wave to the visitor at `#about`, approach the ring system at `#station` or jump directly to the project links at `#work`. The project illustrations are custom SVG interpretations.
 
+| Route | Address | Camera and visitor |
+| --- | --- | --- |
+| D1 · Dawn | `/studies/?view=flight&route=dawn` | Daybreak over the Mediterranean, a gentle arc and a robot |
+| D2 · Eclipse | `/studies/?view=flight&route=eclipse` | A backlit moon, a turn in the opposite direction and a suited astronaut |
+| D3 · Aurora | `/studies/?view=flight&route=polar` | A steeper bank over auroral light, an ice giant and a robot |
+
+The [shader](../studies/flight/space.frag) traces rays through a fictional planetary system. Lighting, atmosphere, distances, orbits and the rings are artistic choices. The [renderer](../studies/flight/renderer.ts) uses smaller phone textures, a [limited pixel budget](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices), a slower clock when idle and [page visibility](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) to stop hidden rendering. The text uses [transform and opacity](https://web.dev/articles/animations-guide). Camera stills cover initial load, [reduced motion](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/%40media/prefers-reduced-motion) and unavailable WebGL2. Audio starts on request. The soundtrack picker creates a browser object URL for the selected file. The file stays local and resets on reload.
+
+### Image and audio credits
+
+- [Milky Way](../studies/flight/maps/way.webp) adapted from [The Milky Way panorama](https://www.eso.org/public/images/eso0932a/) by ESO/S. Brunier, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, resized, encoded as WebP and color graded in the shader.
+- [Coastal lights](../studies/flight/maps/coast.webp) use a regional grayscale crop of NASA Earth Observatory's 2016 [Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/). The [cloud layer](../studies/flight/maps/cloud.webp) uses the [Blue Marble cloud composite](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/), Reto Stöckli, NASA Earth Observatory.
+- [Lunar surface](../studies/flight/maps/moon.webp) adapted from the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/), NASA's Scientific Visualization Studio, LROC. The [giant's bands](../studies/flight/maps/bands.webp) adapt a [2015 Hubble Jupiter map](https://svs.gsfc.nasa.gov/12021/), NASA's Goddard Space Flight Center / Space Telescope Science Institute.
 - [Daylight](../studies/assets/earth.webp) uses the August 2004 topography and bathymetry map from [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/), Reto Stöckli, NASA Earth Observatory, NASA Goddard Space Flight Center. Resized to 3072 × 1536 and encoded as WebP.
 - [Night lights](../studies/assets/night.webp) use the 2016 3 km map from [Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/), NASA Earth Observatory. Resized to 3072 × 1536 and encoded as WebP.
-- [Sky](../studies/assets/galaxy.webp) uses the galactic-coordinate 4K EXR from [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851/), visualization by Ernie Wright. NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2: ESA/Gaia/DPAC. Gamma adjusted and resized to 2560 × 1280.
 - [Storms](../studies/assets/storms.webp) uses procedural noise. [Far Beacon](../studies/assets/beacon.mp3) is an original 16-bar loop synthesized with [score.py](../scripts/studies/score.py). No film recordings are included.
 
 ## Rebuilding the previews
@@ -23,6 +35,14 @@ The [shader](../studies/flight/space.frag) traces rays through a fictional plane
 The committed assets are ready for Vite. Run only the commands needed for changed art from the repo root. The optional authoring tools are Blender, cwebp, Python with NumPy and SciPy, FFmpeg and Playwright's Chromium and WebKit browsers.
 
 ```sh
+# Rebuild the two 12-frame greeting atlases if the models change.
+for character in robot eva
+do
+  blender -b -t 5 -P scripts/studies/courier.py -- "$character"
+  ffmpeg -y -i "renders/$character/%02d.png" -vf tile=4x3 -frames:v 1 "renders/$character.png"
+  cwebp -q 88 "renders/$character.png" -o "studies/flight/maps/$character.webp"
+done
+
 node scripts/studies/storms.mjs
 python3 scripts/studies/score.py
 blender -b -t 6 -P scripts/studies/sculptures.py -- 1440 18
@@ -37,7 +57,7 @@ node scripts/studies/gallery.mjs
 npm test
 ```
 
-The first capture script updates the six Deep Field camera stills. The second saves full PNGs to `renders/studies/` and optimized thumbnails to `studies/preview/`. The gallery shows screenshots taken at 1440 × 900 in Chromium and 390 × 844 at 2× in mobile WebKit. Verify scrolling, device rotation, audio and thermal performance on physical devices before deployment.
+The first capture script updates the 18 Deep Field camera stills. The second saves full PNGs to `renders/studies/` and optimized thumbnails to `studies/preview/`. The gallery shows screenshots taken at 1440 × 900 in Chromium and 390 × 844 at 2× in mobile WebKit. Verify scrolling, device rotation, audio and thermal performance on physical devices before deployment.
 
 ## Typography
 

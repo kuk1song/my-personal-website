@@ -180,3 +180,57 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+
+.gallery-switch {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  gap: 6px;
+  color: #c6c7d4;
+  font-size: 14px;
+  min-height: 44px;
+  margin: -1.6svh 0 2svh;
+}
+.gallery-switch:hover {
+  color: white;
+}
+.study-list[data-routes] .caption span {
+  font-size: 13px;
+  width: 33px;
+  height: 33px;
+}
+@media (min-width: 950px) {
+  .study-list[data-routes] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.55vw;
+  }
+  .study-list[data-routes].phones {
+    max-width: 1120px;
+    margin: auto;
+  }
+  .study-list[data-routes].phones .capture {
+    width: min(100%, 32.5svh);
+    margin: auto;
+  }
+  .study-list[data-routes].phones .caption {
+    max-width: 330px;
+    margin: 16px auto 0;
+  }
+}
+@media (max-width: 949px) {
+  .study-list[data-routes] {
+    grid-template-columns: 1fr;
+  }
+  .study-list[data-routes].phones .caption {
+    max-width: 295px;
+    margin: 16px auto 0;
+  }
+}
+@media (max-width: 400px) {
+  .gallery-top h1 {
+    font-size: 15px;
+  }
+  .gallery-top button {
+    padding: 0 6px;
+  }
+}
