@@ -4,6 +4,8 @@ import outfit from '../src/assets/outfit-license.txt?url'
 import space from './assets/spacegrotesk.txt?url'
 import bodoni from './assets/bodonimoda.txt?url'
 import pixel from './assets/pressstart2p.txt?url'
+import manrope from './flight/fonts/manrope.txt?url'
+import newsreader from './flight/fonts/newsreader.txt?url'
 import './gallery.css'
 
 const previews = import.meta.glob<string>('./preview/*.webp', {
@@ -47,21 +49,21 @@ const routes = [
     letter: 'D1',
     name: 'Dawn',
     title: '地球日出',
-    note: '沿地中海上空的晨昏线起飞，低角度穿过行星环。',
+    note: '沿晨昏线起飞，在星环前向金色探测器发送信号。',
   },
   {
     id: 'flight-eclipse',
     letter: 'D2',
     name: 'Eclipse',
     title: '日食余晖',
-    note: '迎着金色日冕转向，与舷外的宇航员打个招呼。',
+    note: '从日冕下反向绕行，暖色衬线标题，保留空旷的星际空间。',
   },
   {
     id: 'flight-polar',
     letter: 'D3',
     name: 'Aurora',
     title: '极夜巡航',
-    note: '沿极光向高处倾斜，俯瞰冰蓝色风暴和星环。',
+    note: '随极光倾转，掠过展开太阳翼的卫星和冰蓝色风暴。',
   },
 ]
 const comparing = new URLSearchParams(location.search).get('view') === 'paths'
@@ -71,7 +73,18 @@ function destination(id: string) {
   return '?view=' + id
 }
 
+const phases = ['home', 'about', 'station', 'work']
+const initialPhase = comparing ? phases.indexOf(new URLSearchParams(location.search).get('at')) : 0
 export default function Gallery() {
+  const [phase, setPhase] = useState(Math.max(0, initialPhase))
+  function jump(id: number) {
+    const url = new URL(location.href)
+    if (id) url.searchParams.set('at', phases[id])
+    else url.searchParams.delete('at')
+    history.replaceState(history.state, '', url)
+    setPhase(id)
+  }
+
   const [mobile, setMobile] = useState(false)
   return (
     <main className="gallery" lang="zh-CN">
@@ -90,15 +103,38 @@ export default function Gallery() {
           </button>
         </div>
       </div>
-      <a className="gallery-switch" href={comparing ? '/studies/' : '?view=paths'}>
-        {comparing ? '全部设计' : 'D 版 · 三条航线对照'} <ArrowUpRight />
-      </a>
+      <div className="gallery-nav">
+        <a className="gallery-switch" href={comparing ? '/studies/' : '?view=paths'}>
+          {comparing ? '全部设计' : 'D 版 · 三条航线对照'} <ArrowUpRight />
+        </a>
+        {comparing && (
+          <div role="group" aria-label="航程位置" className="phase-picker">
+            {['起飞', '星环', '抵达', '作品'].map((name, i) => (
+              <button key={name} onClick={() => jump(i)} aria-pressed={i === phase}>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <div data-routes={comparing || undefined} className={mobile ? 'study-list phones' : 'study-list'}>
         {(comparing ? routes : studies).map(({ id, letter, name, title, note }) => (
-          <a key={id} href={destination(id)} aria-label={letter + ' · ' + title + '，打开交互版'}>
+          <a
+            key={id}
+            href={destination(id) + (phase ? '#' + phases[phase] : '')}
+            aria-label={letter + ' · ' + title + '，打开交互版'}
+          >
             <div className="capture">
               <img
-                src={previews['./preview/' + id + (mobile ? '-phone' : '') + '.webp']}
+                src={
+                  previews[
+                    './preview/' +
+                      id +
+                      (phase ? '-' + phases[phase] : '') +
+                      (mobile ? '-phone' : '') +
+                      '.webp'
+                  ]
+                }
                 alt=""
                 width={mobile ? 390 : 900}
                 height={mobile ? 844 : 563}
@@ -117,6 +153,11 @@ export default function Gallery() {
           </a>
         ))}
       </div>
+      {comparing && (
+        <p className="directions">
+          进入后，左下角开启随航程变化的音乐，右上角可切换为「仅标题」或「纯景」。轻触画面或按 Esc 恢复。
+        </p>
+      )}
       <details className="credits">
         <summary>素材与字体许可</summary>
         <p>
@@ -138,10 +179,18 @@ export default function Gallery() {
           <a href="https://svs.gsfc.nasa.gov/12021/">风暴带</a>来自 NASA’s Goddard Space Flight Center / Space
           Telescope Science Institute。
         </p>
-        <p>微缩星球和雕塑用 Blender 渲染，天文台插画由 ImageGen 生成。配乐《Far Beacon》由程序合成。</p>
         <p>
-          字体许可 <a href={outfit}>Outfit</a> · <a href={space}>Space Grotesk</a> ·{' '}
-          <a href={bodoni}>Bodoni Moda</a> · <a href={pixel}>Press Start 2P</a>
+          项目星球借用了 NASA/JPL 与 Caltech 提供的
+          <a href="https://science.nasa.gov/3d-resources/mars/">火星地表影像</a>。
+        </p>
+        <p>
+          微缩星球、深空探测器和雕塑用 Blender 渲染，天文台插画由 ImageGen 生成。配乐《Transit》和《Far
+          Beacon》由程序合成。
+        </p>
+        <p>
+          字体许可 <a href={manrope}>Manrope</a> · <a href={newsreader}>Newsreader</a> ·{' '}
+          <a href={outfit}>Outfit</a> · <a href={space}>Space Grotesk</a> · <a href={bodoni}>Bodoni Moda</a> ·{' '}
+          <a href={pixel}>Press Start 2P</a>
         </p>
       </details>
     </main>

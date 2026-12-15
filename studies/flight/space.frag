@@ -4,7 +4,7 @@ uniform vec2 viewport;
 uniform float time,seconds;
 uniform vec2 pointer;
 uniform int route;
-uniform sampler2D earth,galaxy,storms,night,cloud,bands,moon,coast;
+uniform sampler2D earth,galaxy,storms,night,cloud,bands,moon,coast,mars;
 out vec4 color;
 
 const float PI=3.14159265;
@@ -122,17 +122,48 @@ void giant(inout vec3 rgb,vec3 d,vec3 axis,float radius,float arc,float opening,
     rgb=mix(rgb,dust*(.09+.91*shadow)*intensity,ringPattern((lengthR-1.21)/1.07,pixel));
   }
 }
+// A low, dusty atmosphere over the Viking mosaic. Surface brightness is
+// independent of the Earth's cloud layer, coast lighting and specular response.
+void destination(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 sun,float longitude,float tilt){
+  float b=dot(axis,d);
+  if(b<=0.)return;
+  vec3 edge=b*d-axis;
+  float h=length(edge)/radius;
+  float side=max(0.,dot(normalize(edge),sun));
+  vec3 dust=route==2?vec3(.69,.82,1.):vec3(1.,.61,.39);
+  if(h<1.){
+    vec3 n=normalize(d*(b-radius*sqrt(1.-h*h))-axis);
+    float mu=clamp(-dot(d,n),0.,1.);
+    float diffuse=dot(n,sun);
+    n.yz=turn(tilt)*n.yz;
+    n.xz=turn(longitude+seconds*.004)*n.xz;
+    vec2 p=uv(n);
+    float lod=clamp(log2(220./(radius*viewport.y*max(.16,mu)))-.74,0.,5.);
+    vec3 ground=textureLod(mars,p,lod).rgb;
+    float ridges=noiseAt(p*vec2(4.,2.))-.5;
+    float fine=noiseAt(p*vec2(13.,6.))-.5;
+    ground*=1.+.21*ridges+.14*fine;
+    ground=pow(ground,vec3(1.47))*vec3(1.18,1.19,1.38);
+    if(route==2)ground=mix(ground,ground.bgr,.56)*vec3(.78,1.05,1.42);
+    float horizon=pow(1.-mu,3.8)*side;
+    float shade=pow(max(0.,diffuse+.016*ridges),.69);
+    rgb=vec3(.005,.008,.015)+ground*(vec3(.021,.028,.05)+shade);
+    rgb+=dust*horizon*.32;
+    rgb+=vec3(.51,.68,.95)*pow(1.-mu,7.)*side*side*.42;
+  }
+  float gap=abs(h-1.);
+  rgb+=(dust*.29*exp(-gap*78.)+vec3(.64,.77,1.)*.62*exp(-gap*291.))*side;
+}
 // Separate ground, night emission and moving weather. The limb is measured in projected radii.
-void world(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 sun,float longitude,float tilt,bool port,bool polar){
+void world(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 sun,float longitude,float tilt,bool polar){
   float b=dot(axis,d);
   if(b<0.)return;
   vec3 edge=b*d-axis;
   float h=length(edge)/radius;
   float gap=h-1.;
   vec3 tangent=normalize(edge);
-  float rim=clamp(dot(tangent,sun)+.12,.045,1.);
-  if(!port)rim=polar?.40:.72;
-  vec3 gas=port?vec3(.33,.39,1.):vec3(.12,.48,1.);
+  float rim=polar?.40:.72;
+  vec3 gas=vec3(.12,.48,1.);
   if(h<1.) {
     vec3 n=normalize(d*(b-radius*sqrt(1.-h*h))-axis);
     float mu=clamp(-dot(d,n),0.,1.);
@@ -141,7 +172,7 @@ void world(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 sun,float longitude
     float spec=pow(max(dot(reflect(d,n),sun),0.),70.);
     n.yz=turn(tilt)*n.yz;
     n.x=-n.x;
-    n.xz=turn(longitude+seconds*(port?.006:.0038))*n.xz;
+    n.xz=turn(longitude+seconds*.0038)*n.xz;
     vec2 p=uv(n);
     float lod=clamp(log2(490./(radius*viewport.y*max(.13,mu)))-.75,0.,4.);
     vec3 ground=textureLod(earth,p,lod).rgb;
@@ -160,15 +191,10 @@ void world(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 sun,float longitude
     float highRes=textureLod(coast,local,max(0.,lod-.33)).r;
     emission=mix(emission,highRes+.067,blend.x*blend.y);
     vec3 cities=vec3(1.,.61,.3)*pow(smoothstep(.094,.93,emission),.66)*1.38;
-    if(port){
-      terrain=vec3(.066,.06,.154)*(.36+ground.r*3.1)+land*vec3(.17,.13,.26);
-      cities=vec3(1.,.66,.47)*smoothstep(.085,.8,emission)*2.1;
-    }
     vec3 ice=vec3(.84,.9,1.)*(.92+.19*wisps);
     vec3 albedo=mix(terrain,ice,cloudiness);
     vec3 irradiance=vec3(.015,.035,.075)+vec3(.154,.19,.285)*(.69+.54*rim);
     irradiance+=mix(vec3(1.,.59,.39),vec3(.87,.92,1.),day)*smoothstep(-.16,.65,sunDot);
-    if(port)irradiance*=vec3(1.08,.82,1.26);
     rgb=albedo*irradiance+cities*(1.-day)*(1.-.68*cloudiness);
     rgb+=gas*vec3(.46,.79,1.)*pow(1.-mu,2.4)*(.12+rim*.88);
     if(polar){
@@ -180,7 +206,7 @@ void world(inout vec3 rgb,vec3 d,vec3 axis,float radius,vec3 sun,float longitude
   float g=abs(gap);
   rgb+=gas*rim*(1.05*exp(-g*157.)+.25*exp(-g*24.));
   rgb+=vec3(.63,.86,1.)*exp(-g*495.)*rim;
-  if(!port&&!polar)rgb+=vec3(1.,.48,.19)*exp(-abs(gap+.001)*370.)*pow(rim,5.);
+  if(!polar)rgb+=vec3(1.,.48,.19)*exp(-abs(gap+.001)*370.)*pow(rim,5.);
   if(polar && gap>-.025 && gap<.19){
     float x=atan(tangent.x,tangent.y)+seconds*.009;
     float base=.012+.012*sin(9.*x)+.004*sin(38.*x+.34*seconds);
@@ -214,8 +240,8 @@ void main() {
     float y=mix(.035,.185*narrow,arrive)+.12*launch;
     vec3 axis=normalize(vec3(x*(1.-c),y*(1.-c)-.87*c,-1.));
     float orbit=(polar?-1.:1.)*(.93*arrive+1.18*c);
-    vec3 source=normalize(vec3(.92,.44,-.38+orbit*.27));
-    world(rgb,d,axis,mix(size,.55,c),source,1.28+orbit,.37+.31*c,true,false);
+    vec3 source=normalize(vec3(.92,.44,-.29+orbit*.36));
+    destination(rgb,d,axis,mix(size,.55,c),source,.47+orbit,.37+.31*c);
   }
   if(time<1.97){
     // Approach the illuminated face, pass below/above the ring plane and bank away.
@@ -260,7 +286,7 @@ void main() {
       rock(rgb,d,m,mix(.032,.023,narrow)+sweep*.068,normalize(vec3(.84,-.25,-.58)),.3+.38*exitArc);
     }
     vec3 light=polar?normalize(vec3(.36,-.37,-1.)):sun;
-    world(rgb,d,axis,radius,light,(polar?-2.09:-2.92)+.98*exitArc,.71+.22*sweep,false,polar);
+    world(rgb,d,axis,radius,light,(polar?-2.09:-2.92)+.98*exitArc,.71+.22*sweep,polar);
     if(!polar&&!eclipse)rgb+=flare(d,sun,1.-smoothstep(.02,.51,exitArc));
   }
   rgb*=1.-.16*smoothstep(.21,1.,length(screen));

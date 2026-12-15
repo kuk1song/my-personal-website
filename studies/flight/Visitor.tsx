@@ -1,29 +1,22 @@
 import { useState } from 'react'
 
-export default function Visitor({ crew }: { crew: boolean }) {
-  const [greeting, setGreeting] = useState(false)
-  const name = crew ? 'astronaut' : 'robot'
+export default function Visitor({ path, passive }: { path: number; passive: boolean }) {
+  const [reply, setReply] = useState(false)
+  const name = path === 0 ? 'relay probe' : 'survey satellite'
   return (
     <button
       type="button"
-      className={'visitor ' + (crew ? 'eva' : 'bot')}
-      aria-label={'Wave to the ' + name}
-      onClick={() => setGreeting(true)}
-      onBlur={() => setGreeting(false)}
+      disabled={passive}
+      aria-hidden={passive}
+      className={'visitor ' + ['relay', 'absent', 'survey'][path]}
+      aria-label={'Signal the ' + name}
+      onClick={() => setReply(true)}
+      onAnimationEnd={(event) => {
+        if (event.animationName === 'telemetry') setReply(false)
+      }}
     >
-      <span
-        className="floater"
-        key={String(greeting)}
-        onAnimationEnd={(e) => {
-          if (e.animationName === 'hello') setGreeting(false)
-        }}
-      >
-        <span className="wave" />
-        {greeting && (
-          <span className="response" role="status">
-            Hello, Human!
-          </span>
-        )}
+      <span className="craft">
+        {reply && <span className="beacon" role="status" aria-label="Signal received" />}
       </span>
     </button>
   )

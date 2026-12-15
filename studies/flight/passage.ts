@@ -4,59 +4,103 @@ function ease(low: number, high: number, t: number) {
   return x * x * (3 - 2 * x)
 }
 
-// Project each HTML scene around the same vanishing point as the approach.
-// The track still owns the native scroll position, anchors and back navigation.
+// Each stop has its own vanishing point. Measure it in layout coordinates,
+// independent of the current transform, on resize or when a typeface loads.
 export function passage(track: HTMLElement) {
-  const scenes = Array.from(track.querySelectorAll<HTMLElement>('.stage'))
-  const greeter = track.querySelector<HTMLElement>('.visitor')
-  const depart = track.querySelector<HTMLElement>('.depart')
+  const scenes = Array.from(track.querySelectorAll<HTMLElement>('.stage')).map((el) => ({
+    el,
+    title: el.querySelector<HTMLElement>('.title'),
+    x: 0,
+    y: 0,
+  }))
+  const probe = track.querySelector<HTMLElement>('.visitor')
+  const craft = probe.querySelector<HTMLElement>('.craft')
+  const portrait = matchMedia('(orientation:portrait)')
   let previous = -1
+  let tile = -1
+
   const frame = (time: number) => {
     if (time === previous) return
     previous = time
-    for (const [i, el] of scenes.entries()) {
+    for (const [i, scene] of scenes.entries()) {
+      const { el, x, y } = scene
       const t = time - i
-      const emerging = ease(-0.56, -0.11, t)
-      const leaving = ease(0.06, 0.61, t)
-      const opacity = ease(-0.54, -0.205, t) * (1 - ease(0.13, 0.535, t))
+      const emerging = ease(-0.49, -0.105, t)
+      const leaving = ease(0.055, 0.57, t)
+      const opacity = ease(-0.48, -0.17, t) * (1 - ease(0.205, 0.55, t))
       el.hidden = opacity === 0
-      el.inert = opacity < 0.54
+      el.inert = t < -0.21 || t > 0.136
       if (el.hidden) continue
-      const z = 1 + 3.45 * (1 - emerging) - 0.84 * leaving
-      const scale = 1 / z
-      const bank = i === 1 ? -1 : i === 2 ? 1 : 0
-      el.style.transform = 'translate3d(' + bank * 7 * (1 - emerging) + '%,0,0) scale(' + scale + ')'
+      // Move the optical axis into the heading before accelerating through it.
+      // Supporting copy clears the frame early to keep controls out of the lens.
+      const center = 1 - emerging + ease(0.055, 0.405, t)
+      const scale = 1 / (1 + 4.2 * (1 - emerging) - 0.925 * Math.pow(leaving, 0.69))
+      el.style.transform = 'translate3d(' + x * center + 'px,' + y * center + 'px,0) scale(' + scale + ')'
       el.style.opacity = String(opacity)
+      el.style.setProperty('--details', String(ease(-0.295, -0.09, t) * (1 - ease(0.045, 0.225, t))))
     }
-    depart.style.opacity = String(1 - ease(0.015, 0.19, time))
-    depart.inert = time > 0.13
-    const u = ease(0.45, 0.92, time)
-    const v = ease(1.09, 1.53, time)
-    const approach = Math.min(1, u * 2.7) * (1 - ease(0.16, 0.88, v))
-    greeter.hidden = approach === 0
-    greeter.inert = approach < 0.75
-    if (!greeter.hidden) {
-      greeter.style.opacity = String(approach)
-      greeter.style.transform =
+    const u = ease(0.54, 1, time)
+    const v = ease(1.015, 1.53, time)
+    const visible = ease(0.54, 0.76, time) * (1 - ease(1.355, 1.51, time))
+    probe.hidden = visible === 0
+    probe.inert = visible < 0.78
+    if (!probe.hidden) {
+      probe.style.opacity = String(visible)
+      probe.style.transform =
         'translate3d(' +
-        (110 * (1 - u) + 145 * v) +
-        '%,' +
-        (-46 * (1 - u) - 95 * v) +
-        '%) scale(' +
-        (0.21 + 0.79 * u + v * 1.6) +
+        (9 * (1 - u) + (portrait.matches ? -65 : 56) * v) +
+        'vw,' +
+        (-7 * (1 - u) - (portrait.matches ? 14 : 42) * v) +
+        'vh,0) scale(' +
+        (0.18 + 0.82 * u + v * v * 3.6) +
         ')'
+      const next = Math.round(12 * (u + v))
+      if (tile !== next) {
+        tile = next
+        craft.style.backgroundPosition = (tile % 5) * 25 + '% ' + Math.floor(tile / 5) * 25 + '%'
+      }
     }
   }
   track.dataset.flying = ''
+  function measure() {
+    for (const scene of scenes) {
+      const { el, title } = scene
+      if (el.hidden) continue
+      let x = title.offsetWidth / 2
+      let y = title.offsetHeight / 2
+      let node: HTMLElement = title
+      while (node && node !== el) {
+        x += node.offsetLeft
+        y += node.offsetTop
+        node = node.offsetParent as HTMLElement
+      }
+      scene.x = el.clientWidth / 2 - x
+      scene.y = el.clientHeight / 2 - y
+      el.style.transformOrigin = x + 'px ' + y + 'px'
+    }
+    if (previous >= 0) {
+      const current = previous
+      previous = -1
+      frame(current)
+    }
+  }
+  const observer = new ResizeObserver(measure)
+  for (const { title } of scenes) {
+    observer.observe(title)
+    observer.observe(title.parentElement)
+  }
+  observer.observe(track)
+  measure()
   return {
     frame,
     clear: () => {
+      observer.disconnect()
       delete track.dataset.flying
-      for (const el of [...scenes, depart, greeter]) {
+      for (const el of [...scenes.map((scene) => scene.el), probe]) {
         el.hidden = false
         el.inert = false
-        el.style.removeProperty('opacity')
-        el.style.removeProperty('transform')
+        for (const prop of ['opacity', 'transform', 'transform-origin', '--details'])
+          el.style.removeProperty(prop)
       }
     },
   }

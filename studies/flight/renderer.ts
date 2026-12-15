@@ -7,6 +7,7 @@ import moon from './maps/moon.webp'
 import bands from './maps/bands.webp'
 import cloud from './maps/cloud.webp'
 import coast from './maps/coast.webp'
+import mars from './maps/mars.webp'
 import night from '../assets/night.webp'
 import storms from '../assets/storms.webp'
 
@@ -179,6 +180,7 @@ export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
       bands,
       moon,
       coast,
+      mars,
     }
     const maps = await Promise.all(Object.values(urls).map(load))
     if (disposed || gl.isContextLost() || currentProgram !== program) return

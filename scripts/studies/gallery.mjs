@@ -8,9 +8,13 @@ await mkdir(target, { recursive: true })
 for (const mobile of [false, true]) {
   const browser = await (mobile
     ? webkit.launch()
-    : chromium.launch({ args: ['--enable-unsafe-swiftshader'] }))
+    : chromium.launch({
+        args: process.env.GPU
+          ? ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist']
+          : ['--enable-unsafe-swiftshader'],
+      }))
   try {
-    const views = ['orbit', 'flight', 'folio', 'dusk']
+    const views = process.env.VIEWS?.split(',') || ['orbit', 'flight', 'folio', 'dusk']
     const shots = views.flatMap((view) =>
       view === 'flight' ? ['flight', 'flight-eclipse', 'flight-polar'] : [view],
     )
@@ -34,30 +38,31 @@ for (const mobile of [false, true]) {
             .map((anim) => anim.finished.catch(() => {})),
         ),
       )
-      const name = shot + (mobile ? '-phone' : '')
-      const input = await page.screenshot({ path: target + '/' + name + '.png' })
-      execFileSync(
-        'cwebp',
-        [
-          '-quiet',
-          '-q',
-          '88',
-          '-resize',
-          mobile ? '390' : '900',
-          '0',
-          '-o',
-          'studies/preview/' + name + '.webp',
-          '--',
-          '-',
-        ],
-        { input },
-      )
-      if (shot === 'flight' && !mobile)
-        for (const id of ['about', 'station', 'work']) {
+      const stops = view === 'flight' ? ['', 'about', 'station', 'work'] : ['']
+      for (const id of stops) {
+        if (id) {
           await page.locator('#' + id).evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
-          await page.waitForTimeout(650)
-          await page.screenshot({ path: target + '/flight-' + id + '.png' })
+          await page.waitForTimeout(720)
         }
+        const name = shot + (id ? '-' + id : '') + (mobile ? '-phone' : '')
+        const input = await page.screenshot({ path: target + '/' + name + '.png' })
+        execFileSync(
+          'cwebp',
+          [
+            '-quiet',
+            '-q',
+            '88',
+            '-resize',
+            mobile ? '390' : '900',
+            '0',
+            '-o',
+            'studies/preview/' + name + '.webp',
+            '--',
+            '-',
+          ],
+          { input },
+        )
+      }
       await page.close()
     }
   } finally {

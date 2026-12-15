@@ -234,3 +234,48 @@
     padding: 0 6px;
   }
 }
+
+.gallery .directions {
+  margin: 24px 0 0;
+  color: #c6c6ca;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.gallery-nav {
+  margin: -1.6svh 0 2.8svh;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  justify-content: space-between;
+}
+.gallery-nav .gallery-switch {
+  margin: 0;
+}
+.phase-picker {
+  display: flex;
+  gap: 12px;
+}
+.phase-picker button {
+  min-height: 44px;
+  min-width: 44px;
+  font-size: 14px;
+  color: #b9bac1;
+  border-bottom: 2px solid transparent;
+}
+.phase-picker button:is(:hover, [aria-pressed='true']) {
+  color: #fff;
+  border-bottom-color: currentColor;
+}
+@media (max-width: 390px) {
+  .phase-picker {
+    gap: 4px;
+  }
+  .gallery-nav {
+    gap: 8px;
+  }
+  .phase-picker button,
+  .gallery-nav .gallery-switch {
+    font-size: 13px;
+  }
+}
