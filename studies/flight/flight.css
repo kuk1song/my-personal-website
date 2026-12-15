@@ -272,6 +272,12 @@
   inset: 0;
   height: 100svh;
 }
+/* Only the visible stop needs a composited layer. Keep its raster bounded
+   while the camera scales the title well beyond the viewport. */
+.flight .track[data-flying] .stage:not([hidden]) {
+  will-change: transform, opacity;
+  overflow: clip;
+}
 .flight .stage[hidden],
 .flight .visitor {
   display: none;
