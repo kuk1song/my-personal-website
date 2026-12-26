@@ -4,7 +4,9 @@ import './reset.css'
 
 const view = new URLSearchParams(location.search).get('view')
 const [title, page] =
-  view === 'rescue' ? (['Orbital Rescue', import('./rescue/Rescue')] as const) : view === 'flight'
+  view === 'afterlight'
+    ? (['Afterlight', import('./afterlight/Afterlight')] as const)
+    : view === 'rescue' ? (['Orbital Rescue', import('./rescue/Rescue')] as const) : view === 'flight'
     ? (['Deep Field', import('./flight/Flight')] as const)
     : view === 'folio'
       ? (['Form Index', import('./folio/Folio')] as const)
