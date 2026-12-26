@@ -282,7 +282,7 @@
 .gallery-nav {
   flex-wrap: wrap;
 }
-.gallery-nav .cinema-switch {
+.gallery-nav :is(.cinema-switch, .rescue-switch) {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -291,7 +291,7 @@
   color: #ffddae;
   font-size: 14px;
 }
-.gallery-nav .cinema-switch:hover {
+.gallery-nav :is(.cinema-switch, .rescue-switch):hover {
   color: #fff;
 }
 @media (max-width: 560px) {
@@ -299,7 +299,7 @@
     width: 100%;
     justify-content: space-between;
   }
-  .gallery-nav .cinema-switch {
+  .gallery-nav :is(.cinema-switch, .rescue-switch) {
     margin-right: 0;
     font-size: 13px;
   }

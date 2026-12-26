@@ -134,6 +134,9 @@ export default function Gallery() {
         <a className="gallery-switch" href={comparing ? '/studies/' : '?view=paths'}>
           {comparing ? '全部设计' : 'D 版 · 三条航线对照'} <ArrowUpRight />
         </a>
+        <a className="rescue-switch" href="?view=rescue">
+          轨道救援 · 3D <ArrowUpRight />
+        </a>
         <a className="cinema-switch" href={cinema ? '?view=paths' : '?view=cinema'}>
           {cinema ? 'D 版原航线' : 'D 版 · 电影版'} <ArrowUpRight />
         </a>
