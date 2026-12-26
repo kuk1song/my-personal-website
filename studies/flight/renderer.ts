@@ -1,3 +1,5 @@
+import { createFlyby } from './flyby'
+import { orbit } from './orbit'
 import { passage } from './passage'
 import fragment from './space.frag?raw'
 import earth from '../assets/earth.webp'
@@ -36,15 +38,18 @@ function load(url: string) {
 }
 
 // A slow clock for idle rotation. Input always cancels the timeout for the next display frame.
-export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
+export function launch(canvas: HTMLCanvasElement, track: HTMLElement, onReady?: (ready: boolean) => void) {
+  const film = !!onReady
   const gl = canvas.getContext('webgl2', {
     alpha: false,
     antialias: false,
-    depth: false,
+    depth: film,
     powerPreference: 'low-power',
   })
   if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 3072) return
   let show: ReturnType<typeof passage> | undefined
+  let flyby: ReturnType<typeof createFlyby>
+  const camera = film ? orbit(track, update) : null
   let program = gl.createProgram()
   const textures: WebGLTexture[] = []
   let frame = 0,
@@ -99,10 +104,15 @@ export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
     gl.uniform1f(uniforms.time, position)
     gl.uniform1f(uniforms.seconds, clock)
     gl.uniform1i(uniforms.route, Number(canvas.dataset.path))
+    if (camera) gl.uniform1f(uniforms.azimuth, camera.move(dt, position))
     show.frame(position)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    if (!canvas.hasAttribute('data-ready')) canvas.dataset.ready = 'true'
-    if (target >= 3) {
+    flyby?.draw(position, clock, Number(canvas.dataset.path))
+    if (!canvas.hasAttribute('data-ready')) {
+      canvas.dataset.ready = 'true'
+      onReady?.(true)
+    }
+    if (target >= 3 || (film && target === 0 && position === 0)) {
       last = 0
       return
     }
@@ -137,7 +147,7 @@ export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
     update()
   }
   function point(e: PointerEvent) {
-    if (e.pointerType !== 'mouse' || aspect < 1 || scrollY >= step * 3) return
+    if (e.pointerType !== 'mouse' || aspect < 1 || scrollY >= step * 3 || (film && !scrollY)) return
     aimX = e.clientX / innerWidth - 0.5
     aimY = 0.5 - e.clientY / innerHeight
     update()
@@ -151,6 +161,8 @@ export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
     stop()
     show?.clear()
     ready = false
+    onReady?.(false)
+    flyby = undefined
     canvas.removeAttribute('data-ready')
   }
   function restore() {
@@ -185,7 +197,7 @@ export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
     const maps = await Promise.all(Object.values(urls).map(load))
     if (disposed || gl.isContextLost() || currentProgram !== program) return
     gl.useProgram(program)
-    for (const k of ['viewport', 'pointer', 'time', 'seconds', 'route'])
+    for (const k of ['viewport', 'pointer', 'time', 'seconds', 'route', 'azimuth'])
       uniforms[k] = gl.getUniformLocation(program, k)
     maps.forEach((image, i) => {
       const texture = gl.createTexture()
@@ -200,6 +212,14 @@ export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
       gl.uniform1i(gl.getUniformLocation(program, name), i)
     })
     if (gl.getError() !== gl.NO_ERROR) throw new Error('Could not allocate space textures')
+    if (film) {
+      gl.uniform1i(gl.getUniformLocation(program, 'cinematic'), 1)
+      try {
+        flyby = createFlyby(gl)
+      } catch (err) {
+        if (import.meta.env.DEV) console.warn('Foreground unavailable', err)
+      }
+    }
     position = -1
     show = passage(track)
     ready = true
@@ -221,6 +241,9 @@ export function launch(canvas: HTMLCanvasElement, track: HTMLElement) {
   start()
   return () => {
     disposed = true
+    onReady?.(false)
+    camera?.clear()
+    flyby?.dispose()
     show?.clear()
     canvas.removeAttribute('data-ready')
     stop()

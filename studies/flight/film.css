@@ -1,0 +1,432 @@
+/* The opening photograph stays optically fixed. Only the glass catches
+   the two taps. At takeoff it dissolves to the live orbital camera. */
+.film {
+  --tap-x: calc(33% + max(9vw, 20.7vh));
+  --tap-y: 55%;
+}
+.film .porthole {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #030407;
+  isolation: isolate;
+  z-index: -1;
+  overflow: hidden;
+}
+.film .porthole picture,
+.film .porthole img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.film .porthole img {
+  object-fit: cover;
+  object-position: 55% 50%;
+}
+.film[data-route='dawn'] .porthole img {
+  object-position: 33% 50%;
+}
+.film .porthole::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #010308a1, #03050950 29%, transparent 58%);
+}
+.film .glint,
+.film .echo {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  translate: -50% -50%;
+}
+.film .glint {
+  top: 24%;
+  left: calc(33% + max(23.4vw, 53.8vh));
+  width: 36vw;
+  height: 3px;
+  opacity: 0.45;
+  background: radial-gradient(ellipse, #fff5d5, #ffae5366 12%, transparent 72%);
+  box-shadow: 0 0 42px -2px #ffc47e;
+}
+.film[data-route='eclipse'] .glint {
+  top: 42%;
+  left: 55%;
+}
+.film[data-route='polar'] .glint {
+  display: none;
+}
+.film .echo {
+  left: var(--tap-x);
+  top: var(--tap-y);
+  width: min(57vw, 77vh);
+  aspect-ratio: 1;
+  opacity: 0;
+  box-shadow:
+    inset 0 1px 5px #ffe0aa85,
+    inset 0 -7px 54px #a0bbff38,
+    0 0 26px #ffe4c648;
+  background: radial-gradient(circle, #ffecbf66, transparent 58%, #fff2e016 66%, transparent 73%);
+}
+.film .track[data-orbit] {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+.film .track[data-orbit]:active {
+  cursor: grabbing;
+}
+.film .track .pass {
+  cursor: auto;
+}
+.film .circle-orbit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: #e0e5ef;
+}
+.film:not([data-phase='0']) canvas:not([data-ready]) ~ .porthole {
+  display: none;
+}
+.film #home .stage {
+  justify-content: flex-start;
+  padding: 0 6.7%;
+}
+.film .welcome {
+  text-align: left;
+}
+.film .welcome p {
+  margin: 0 0 clamp(16px, 3.8vh, 44px) 0.25em;
+  font-size: clamp(11px, 0.87vw, 16px);
+  letter-spacing: 0.2em;
+  justify-content: flex-start;
+  gap: 1.13em;
+}
+.film .welcome i {
+  width: 2.5em;
+}
+.film[data-route] h1 {
+  font-size: min(7.23vw, 14.4vh, 175px);
+  line-height: 1;
+  font-weight: 420;
+  letter-spacing: -0.06em;
+}
+.film[data-route='dawn'] h1 em {
+  font-family: Newsreader, Georgia, serif;
+  font-style: italic;
+  font-weight: 340;
+  font-size: 1.04em;
+  letter-spacing: -0.047em;
+  color: #ffdfb6;
+}
+.film h1 em {
+  display: block;
+}
+.film[data-route='eclipse'] h1 {
+  font-size: min(9vw, 17vh, 200px);
+  font-weight: 330;
+  letter-spacing: -0.043em;
+}
+.film[data-route='polar'] h1 {
+  font-size: min(6.6vw, 14vh, 165px);
+  font-weight: 370;
+  letter-spacing: 0.04em;
+}
+.film[data-route='polar'] h1 em {
+  color: #b4ffed;
+}
+.film .invitation {
+  margin-top: clamp(22px, 5svh, 68px);
+  height: 52px;
+  opacity: var(--details, 1);
+}
+.film .follow {
+  display: inline-flex;
+  align-items: center;
+  gap: 15px;
+  letter-spacing: 0.033em;
+  font-size: 15px;
+  font-weight: 570;
+}
+.film .follow span {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.film .follow:hover span {
+  background: var(--ink);
+  color: #070b0e;
+}
+.film .follow span svg {
+  width: 16px;
+  height: 16px;
+}
+.film .follow > svg {
+  opacity: 0.76;
+  width: 16px;
+  margin-left: -7px;
+}
+.film .depart {
+  left: 50%;
+  translate: -50% 0;
+}
+.film .transport {
+  display: flex;
+  align-items: center;
+  position: fixed;
+  left: 50%;
+  bottom: var(--bottom);
+  translate: -50% 0;
+  z-index: 7;
+  min-height: 44px;
+  font-size: 13px;
+  text-shadow: 0 1px 4px #010203;
+  padding-inline: 10px;
+}
+.film .transport svg {
+  fill: currentColor;
+  width: 12px;
+}
+.film:not([data-mode='0']) :is(.invitation, .transport),
+.film:has(.transport) .depart {
+  visibility: hidden;
+}
+.film[data-cruise][data-in-transit] .controls:not(:hover, :focus-within, :has([aria-expanded='true'])) {
+  opacity: 0.35;
+}
+.film .circle-orbit:hover {
+  color: var(--glint);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film:not(.still) .glint {
+    animation: reflected-light 7s ease-in-out infinite alternate;
+  }
+}
+@keyframes reflected-light {
+  from {
+    opacity: 0.12;
+    transform: scaleX(0.4);
+  }
+  to {
+    opacity: 0.89;
+    transform: scaleX(1.15);
+  }
+}
+@media (max-aspect-ratio: 6/5) {
+  .film {
+    --tap-x: 25%;
+    --tap-y: 36%;
+  }
+  .film .glint {
+    display: none;
+  }
+  .film .handshake {
+    width: 27vw;
+  }
+  .film #home .stage {
+    justify-content: center;
+    align-items: flex-end;
+    padding: 0 6% 17svh;
+  }
+  .film .welcome {
+    text-align: center;
+  }
+  .film .welcome p {
+    justify-content: center;
+    margin: 0 0 18px;
+    font-size: clamp(10px, 2.7vw, 15px);
+  }
+  .film[data-route] h1 {
+    font-size: min(13.45vw, 8.5svh);
+    margin: auto;
+  }
+  .film[data-route='eclipse'] h1 {
+    font-size: min(15.1vw, 9svh);
+  }
+  .film[data-route='polar'] h1 {
+    font-size: min(10.3vw, 7.3svh);
+    letter-spacing: 0.015em;
+  }
+  .film h1 em {
+    display: inline;
+  }
+  .film .invitation {
+    margin-top: 2.7svh;
+    height: 46px;
+  }
+  .film .follow span {
+    width: 46px;
+    height: 46px;
+  }
+  .film .porthole picture {
+    height: 76%;
+  }
+  .film[data-route='dawn'] .porthole picture {
+    height: 100%;
+  }
+  .film[data-route='dawn'] .porthole img {
+    object-position: center 22%;
+  }
+  .film[data-route='eclipse'] .porthole img {
+    object-position: 74% 50%;
+  }
+  .film[data-route='polar'] .porthole img {
+    object-position: 79% center;
+  }
+  .film .porthole::after {
+    background: linear-gradient(transparent 37%, #030407cc 59%, #030407 76%);
+  }
+  .film .echo {
+    width: 95vw;
+  }
+  .film .track section#about .stage {
+    padding-bottom: 10svh;
+  }
+  .film .track section#station .stage {
+    padding-bottom: 15svh;
+  }
+  .film .circle-orbit {
+    font-size: 13px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .film #home .stage {
+    padding-top: 2svh;
+  }
+  .film .invitation {
+    margin-top: 2svh;
+    height: 44px;
+  }
+  .film .follow span {
+    width: 44px;
+    height: 44px;
+  }
+  .film .welcome p {
+    margin-bottom: 3svh;
+    font-size: 10px;
+  }
+  .film[data-route] h1 {
+    font-size: min(7vw, 13svh);
+  }
+  .film .circle-orbit {
+    position: absolute;
+    left: 48%;
+    bottom: 0;
+  }
+}
+@media (max-width: 370px) {
+  .film .transport {
+    left: 45%;
+    font-size: 12px;
+    padding: 0 5px;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .film[data-route='eclipse'] .porthole picture {
+    padding-top: 7svh;
+  }
+  .film[data-route='eclipse'] .porthole::after {
+    background: linear-gradient(#030407 7svh, transparent 13svh, transparent 38%, #030407cc 59%, #030407 76%);
+  }
+}
+.film .porthole .frost,
+.film .handshake {
+  position: absolute;
+  left: var(--tap-x);
+  top: var(--tap-y);
+}
+.film .porthole .frost {
+  width: 2px;
+  height: 2px;
+  opacity: 0;
+  border-radius: 100%;
+  background: #fff4da;
+  box-shadow: 0 0 5px #ffe2b7;
+}
+.film .handshake {
+  translate: -50% -50%;
+  width: min(19vw, 33vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.film:not([data-mode='0']) .handshake {
+  visibility: hidden;
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .film .track #home .stage {
+    padding: 0 7%;
+    justify-content: flex-start;
+  }
+  .film .track #home h1.title {
+    font-size: min(7vw, 12svh);
+  }
+  .film .track #home .welcome p {
+    margin-top: 0;
+  }
+}
+
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 6/5) {
+  .film {
+    --tap-x: calc(61% - 33vh);
+    --tap-y: 40%;
+  }
+  .film[data-route='dawn'] .porthole picture {
+    height: 76%;
+  }
+  .film[data-route='dawn'] .porthole img {
+    object-position: 61% 50%;
+  }
+  .film .handshake {
+    width: 23vh;
+  }
+  .film #home .stage {
+    padding-bottom: 13svh;
+  }
+  .film .track section:not(#home) .stage {
+    align-items: flex-end;
+    justify-content: center;
+    text-align: center;
+    padding: 0 7% 9svh;
+  }
+  .film .track section:not(#home) .pass {
+    width: 100%;
+    max-width: 540px;
+  }
+  .film .track section:not(#home) :is(.title, .forward, p) {
+    margin-inline: auto;
+  }
+  .film .contacts {
+    justify-content: center;
+  }
+  .film .pass .contacts {
+    margin: 4px 0;
+  }
+  .film .pass .forward {
+    margin-top: 5px;
+  }
+  .film .landing {
+    left: 18%;
+    top: 12%;
+    width: 64%;
+    height: 43%;
+  }
+  .film .track[data-flying] .visitor:not([hidden], .absent) {
+    left: 20%;
+    top: 37%;
+  }
+}
+@media (min-aspect-ratio: 6/5) {
+  .film #home .stage {
+    padding-left: 6.7%;
+  }
+}
+@media (max-height: 710px) and (orientation: portrait) {
+  .film[data-route] #home .stage {
+    padding-bottom: 17svh;
+  }
+}

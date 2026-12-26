@@ -111,6 +111,55 @@ article:is(:hover, :focus-within) .trace {
 .flight .destinations a:first-child {
   color: var(--tone);
 }
+.flight .ritasto {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px clamp(18px, 3vw, 56px);
+  margin-top: 7svh;
+  padding-top: clamp(24px, 6svh, 72px);
+  border-top: 1px solid #fff3;
+  font-size: clamp(16px, 1.12vw, 20px);
+}
+.flight .ritasto-mark {
+  width: clamp(90px, 10vw, 168px);
+  height: auto;
+  background: radial-gradient(closest-side, #97c4ff24, transparent);
+}
+.flight .ritasto h3 {
+  font-size: clamp(30px, 2.7vw, 52px);
+  letter-spacing: -0.04em;
+  font-weight: 400;
+}
+.flight .ritasto h3 svg {
+  font-size: 0.55em;
+}
+.flight .ritasto p {
+  line-height: 1.55;
+  color: #d7dfea;
+  text-wrap: pretty;
+}
+.flight .ritasto a {
+  width: fit-content;
+}
+.flight .ritasto > a {
+  color: var(--glint);
+}
+.flight .ritasto > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+@media (max-width: 760px) {
+  .flight .ritasto {
+    grid-template-columns: auto 1fr;
+  }
+  .flight .ritasto-mark {
+    width: clamp(56px, 19vw, 100px);
+  }
+  .flight .ritasto > a {
+    grid-column: 2;
+  }
+}
 .flight footer {
   margin-top: 7svh;
 }

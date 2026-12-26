@@ -4,6 +4,8 @@ uniform vec2 viewport;
 uniform float time,seconds;
 uniform vec2 pointer;
 uniform int route;
+uniform bool cinematic;
+uniform float azimuth;
 uniform sampler2D earth,galaxy,storms,night,cloud,bands,moon,coast,mars;
 out vec4 color;
 
@@ -220,19 +222,25 @@ void main() {
   vec2 screen=(gl_FragCoord.xy-.5*viewport)/viewport.y;
   float aspect=viewport.x/viewport.y;
   float narrow=1.-smoothstep(.60,1.33,aspect);
+  if(cinematic && aspect<=1.2) narrow=max(narrow,1.-smoothstep(1.05,1.3,aspect));
   float a=smoothstep(.01,.99,time), b=smoothstep(1.,2.,time), c=smoothstep(2.,3.,time);
   float sweep=sin(PI*a);
   float launch=sin(PI*b);
   bool eclipse=route==1, polar=route==2;
   float direction=eclipse?-1.:1.;
   float roll=direction*((polar?.39:.205)*sweep-.245*launch+.095*c)+pointer.x*.012;
+  // A continuous orbital frame for the stars, planet textures, terminator
+  // and ring plane. Return to the original heading as we exit each encounter.
+  float around=cinematic ? azimuth : 0.;
+  float lap=cinematic ? direction*(1.34*a+1.79*b+.88*c)+around : 0.;
+  if(cinematic) roll+=direction*(.135*sin(2.*PI*a)-.21*sin(2.*PI*b)+.28*sin(PI*c));
   vec3 d=normalize(vec3(screen,-1.11));
   d.xy=turn(roll)*d.xy;
   d.yz=turn(.018*pointer.y+.004*sin(.153*seconds))*d.yz;
   d.xz=turn(pointer.x*.034+.007*sin(.125*seconds))*d.xz;
   float yaw=direction*(-.39+1.04*a+1.24*b+.36*c)+seconds*.00078;
   float pitch=mix(polar?.11:-.048,.25,a)-.45*b+.37*c;
-  vec3 rgb=sky(d,yaw,pitch,direction*((polar?.46:-.65)+.26*a+.88*b));
+  vec3 rgb=sky(d,yaw+lap,pitch,direction*((polar?.46:-.65)+.26*a+.88*b));
   if(time>.63){
     float arrive=smoothstep(1.17,1.99,time);
     float size=mix(.0001,mix(.308,.147,narrow),arrive);
@@ -240,7 +248,11 @@ void main() {
     float y=mix(.035,.185*narrow,arrive)+.12*launch;
     vec3 axis=normalize(vec3(x*(1.-c),y*(1.-c)-.87*c,-1.));
     float orbit=(polar?-1.:1.)*(.93*arrive+1.18*c);
-    vec3 source=normalize(vec3(.92,.44,-.29+orbit*.36));
+    if(cinematic){
+      orbit+=lap-direction*3.13;
+      axis.xy=turn(.39*sin(orbit)*launch+.5*sin(PI*c))*axis.xy;
+    }
+    vec3 source=normalize(vec3(.92,.44,-.29+(cinematic?sin(orbit)*.65:orbit*.36)));
     destination(rgb,d,axis,mix(size,.55,c),source,.47+orbit,.37+.31*c);
   }
   if(time<1.97){
@@ -255,9 +267,18 @@ void main() {
     axis.xz=turn(2.04*outArc*outArc)*axis.xz;
     float opening=(polar?.56:.252)-.35*(1.-enter)+outArc*(polar?.38:-.66);
     float bank=(eclipse?.37:-.36)+arc*.59;
+    if(cinematic){
+      float follow=lap-direction*1.34;
+      arc+=follow;
+      bank+=.32*sin(follow);
+      opening+=.28*(cos(follow)-1.);
+      axis.xy=turn(.24*sin(arc)*sweep-.23*sin(PI*outArc))*axis.xy;
+    }
     if(time>.03){
       giant(rgb,d,axis,size,arc,opening,bank);
-      vec3 sat=normalize(axis+vec3(-size*1.35,size*1.04,0.));
+      vec2 moonOffset=vec2(-1.35,1.04);
+      if(cinematic) moonOffset=turn(.32*sin(arc))*moonOffset;
+      vec3 sat=normalize(axis+vec3(size*moonOffset,0.));
       rock(rgb,d,sat,size*.094,normalize(vec3(-.94,.37,-.31)),arc);
     }
   }
@@ -286,7 +307,7 @@ void main() {
       rock(rgb,d,m,mix(.032,.023,narrow)+sweep*.068,normalize(vec3(.84,-.25,-.58)),.3+.38*exitArc);
     }
     vec3 light=polar?normalize(vec3(.36,-.37,-1.)):sun;
-    world(rgb,d,axis,radius,light,(polar?-2.09:-2.92)+.98*exitArc,.71+.22*sweep,polar);
+    world(rgb,d,axis,radius,light,(polar?-2.09:-2.92)+.98*exitArc+lap,.71+.22*sweep,polar);
     if(!polar&&!eclipse)rgb+=flare(d,sun,1.-smoothstep(.02,.51,exitArc));
   }
   rgb*=1.-.16*smoothstep(.21,1.,length(screen));

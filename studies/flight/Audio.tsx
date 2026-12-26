@@ -31,7 +31,7 @@ export default function Audio({ track }: { track: RefObject<HTMLDivElement> }) {
   }, [invalidate])
 
   const play = useCallback(
-    async (id: number) => {
+    async (id: number, knock = false) => {
       const token = invalidate()
       part.current = id
       setSelected(id)
@@ -42,7 +42,7 @@ export default function Audio({ track }: { track: RefObject<HTMLDivElement> }) {
         if (id < 4) {
           audio.current.pause()
           score.current ??= createScore(track.current)
-          await score.current.play(id)
+          await score.current.play(id, knock)
         } else {
           score.current?.pause()
           const source = id === 4 ? beacon : local.current
@@ -65,6 +65,9 @@ export default function Audio({ track }: { track: RefObject<HTMLDivElement> }) {
   )
 
   useEffect(() => {
+    const rail = track.current
+    const takeoff = () => void play(part.current, rail.parentElement.dataset.route === 'dawn')
+    rail.addEventListener('takeoff', takeoff)
     const player = audio.current
     player.volume = 0.55
     const visibility = () => {
@@ -86,6 +89,7 @@ export default function Audio({ track }: { track: RefObject<HTMLDivElement> }) {
     document.addEventListener('focusin', outside)
     document.addEventListener('keydown', escape)
     return () => {
+      rail.removeEventListener('takeoff', takeoff)
       invalidate()
       player.pause()
       score.current?.dispose()
@@ -95,7 +99,7 @@ export default function Audio({ track }: { track: RefObject<HTMLDivElement> }) {
       document.removeEventListener('focusin', outside)
       document.removeEventListener('keydown', escape)
     }
-  }, [invalidate, play, pause])
+  }, [invalidate, play, pause, track])
 
   function choose(id: number, file?: File) {
     if (local.current) URL.revokeObjectURL(local.current)

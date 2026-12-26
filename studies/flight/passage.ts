@@ -15,6 +15,7 @@ export function passage(track: HTMLElement) {
   }))
   const probe = track.querySelector<HTMLElement>('.visitor')
   const craft = probe.querySelector<HTMLElement>('.craft')
+  const windowView = track.parentElement.querySelector<HTMLElement>('.porthole')
   const portrait = matchMedia('(orientation:portrait)')
   let previous = -1
   let tile = -1
@@ -22,6 +23,11 @@ export function passage(track: HTMLElement) {
   const frame = (time: number) => {
     if (time === previous) return
     previous = time
+    if (windowView) {
+      const fade = ease(0.045, 0.315, time)
+      windowView.hidden = fade === 1
+      windowView.style.opacity = String(1 - fade)
+    }
     for (const [i, scene] of scenes.entries()) {
       const { el, x, y } = scene
       const t = time - i
@@ -96,6 +102,10 @@ export function passage(track: HTMLElement) {
     clear: () => {
       observer.disconnect()
       delete track.dataset.flying
+      if (windowView) {
+        windowView.hidden = false
+        windowView.style.removeProperty('opacity')
+      }
       for (const el of [...scenes.map((scene) => scene.el), probe]) {
         el.hidden = false
         el.inert = false

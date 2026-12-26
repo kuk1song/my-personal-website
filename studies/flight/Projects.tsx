@@ -83,6 +83,40 @@ function Diagram({ slug }: { slug: string }) {
   )
 }
 
+// The same 5 × 7 dot pattern as the mark on ritasto.com.
+const ritastoMark = ['11110', '10001', '10001', '11110', '10100', '10010', '10001'].join('')
+
+function Ritasto() {
+  return (
+    <aside className="ritasto" aria-labelledby="ritasto-title">
+      <svg className="ritasto-mark" viewBox="-64 -42 128 84" fill="currentColor" aria-hidden="true">
+        <ellipse rx="60" ry="27" transform="rotate(-21)" fill="none" stroke="currentColor" opacity=".22" />
+        <circle cx="56" cy="-21.5" r="2.6" fill="var(--glint)" />
+        {Array.from(ritastoMark, (dot, i) => (
+          <circle
+            key={i}
+            cx={(i % 5 - 2) * 6}
+            cy={(Math.floor(i / 5) - 3) * 6}
+            r="2.37"
+            opacity={dot === '1' ? 1 : 0.2}
+          />
+        ))}
+      </svg>
+      <div>
+        <h3 id="ritasto-title">
+          <a href="https://ritasto.com/">
+            Ritasto <ArrowUpRight />
+          </a>
+        </h3>
+        <p>My home for software and interactive gifts.</p>
+      </div>
+      <a href="https://preview.ritasto.com/">
+        Open the gift gallery <ArrowUpRight />
+      </a>
+    </aside>
+  )
+}
+
 export default function Projects() {
   return (
     <section id="work">
@@ -110,6 +144,7 @@ export default function Projects() {
           </article>
         ))}
       </div>
+      <Ritasto />
       <footer>
         <Contacts />
         <a href="#home">

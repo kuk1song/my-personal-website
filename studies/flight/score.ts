@@ -1,3 +1,4 @@
+import { effects } from './effects'
 import url from './transit.mp3'
 
 // The three movements share an eight-bar clock, including when flying backwards.
@@ -13,6 +14,7 @@ const levels = (position: number) => {
 export function createScore(track: HTMLElement) {
   const ctx = new AudioContext()
   const controller = new AbortController()
+  const fx = track.closest('.film') ? effects(ctx, track, controller.signal) : null
   const master = ctx.createGain()
   master.gain.value = 0
   master.connect(ctx.destination)
@@ -29,6 +31,7 @@ export function createScore(track: HTMLElement) {
   const targets = [-1, -1, -1]
   function move() {
     if (!requested) return
+    fx?.move(scrollY / step)
     const gains = levels(scrollY / step)
     channels.forEach((node, i) => {
       const target = solo === 0 ? gains[i] : Number(solo === i + 1)
@@ -64,24 +67,38 @@ export function createScore(track: HTMLElement) {
     move()
   }
   return {
-    async play(part: number) {
+    async play(part: number, knock = false) {
       requested = true
       clearTimeout(release)
+      const start = ctx.currentTime
+      fx?.resume(knock)
       solo = part
       move()
       loaded ??= load()
       await Promise.all([ctx.resume(), loaded])
-      if (requested) master.gain.setTargetAtTime(0.61, ctx.currentTime, 0.095)
+      if (requested) {
+        // Leave the two knocks clear before the music comes up.
+        master.gain.cancelScheduledValues(ctx.currentTime)
+        if (knock) master.gain.setTargetAtTime(0.055, ctx.currentTime, 0.045)
+        master.gain.setTargetAtTime(
+          0.61,
+          knock ? Math.max(ctx.currentTime, start + 0.69) : ctx.currentTime,
+          0.095,
+        )
+      }
     },
     pause() {
+      fx?.stop()
       requested = false
       clearTimeout(release)
+      master.gain.cancelScheduledValues(ctx.currentTime)
       master.gain.setTargetAtTime(0, ctx.currentTime, 0.024)
       release = window.setTimeout(() => {
         if (!requested && ctx.state === 'running') void ctx.suspend()
       }, 155)
     },
     dispose() {
+      fx?.stop()
       requested = false
       clearTimeout(release)
       controller.abort()

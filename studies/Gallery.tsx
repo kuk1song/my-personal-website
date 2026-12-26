@@ -66,14 +66,40 @@ const routes = [
     note: '随极光倾转，掠过展开太阳翼的卫星和冰蓝色风暴。',
   },
 ]
-const comparing = new URLSearchParams(location.search).get('view') === 'paths'
+const films = [
+  {
+    id: 'film-dawn',
+    letter: 'D1',
+    name: 'Contact',
+    title: '舷窗之外',
+    note: '两下敲击，跟随宇航员的信号驶入晨光。',
+  },
+  {
+    id: 'film-eclipse',
+    letter: 'D2',
+    name: 'Reach',
+    title: '伸手之间',
+    note: '接过日出中的邀请，反向绕过日冕与星环。',
+  },
+  {
+    id: 'film-polar',
+    letter: 'D3',
+    name: 'Nightfall',
+    title: '极夜同行',
+    note: '从面罩上的极光倒影，飞往冰蓝色风暴。',
+  },
+]
+const view = new URLSearchParams(location.search).get('view')
+const cinema = view === 'cinema'
+const comparing = view === 'paths' || cinema
 function destination(id: string) {
+  if (id.startsWith('film-')) return '?view=flight&cut=film&route=' + id.slice(5)
   if (id === 'orbit') return '/'
   if (id.startsWith('flight-')) return '?view=flight&route=' + id.slice(7)
   return '?view=' + id
 }
 
-const phases = ['home', 'about', 'station', 'work']
+const phases = cinema ? ['home', 'ship', 'rocks', 'orbit'] : ['home', 'about', 'station', 'work']
 const initialPhase = comparing ? phases.indexOf(new URLSearchParams(location.search).get('at')) : 0
 export default function Gallery() {
   const [phase, setPhase] = useState(Math.max(0, initialPhase))
@@ -90,7 +116,8 @@ export default function Gallery() {
     <main className="gallery" lang="zh-CN">
       <div className="gallery-top">
         <h1>
-          {comparing ? 'Deep Field' : 'Kuki Song'} <span>/</span> {comparing ? '三条航线' : '设计对照'}
+          {comparing ? 'Deep Field' : 'Kuki Song'} <span>/</span>{' '}
+          {cinema ? '电影版' : comparing ? '三条航线' : '设计对照'}
         </h1>
         <div role="group" aria-label="预览尺寸">
           <button aria-pressed={!mobile} onClick={() => setMobile(false)}>
@@ -107,9 +134,12 @@ export default function Gallery() {
         <a className="gallery-switch" href={comparing ? '/studies/' : '?view=paths'}>
           {comparing ? '全部设计' : 'D 版 · 三条航线对照'} <ArrowUpRight />
         </a>
+        <a className="cinema-switch" href={cinema ? '?view=paths' : '?view=cinema'}>
+          {cinema ? 'D 版原航线' : 'D 版 · 电影版'} <ArrowUpRight />
+        </a>
         {comparing && (
           <div role="group" aria-label="航程位置" className="phase-picker">
-            {['起飞', '星环', '抵达', '作品'].map((name, i) => (
+            {(cinema ? ['开场', '飞船', '陨石', '星环'] : ['起飞', '星环', '抵达', '作品']).map((name, i) => (
               <button key={name} onClick={() => jump(i)} aria-pressed={i === phase}>
                 {name}
               </button>
@@ -118,10 +148,10 @@ export default function Gallery() {
         )}
       </div>
       <div data-routes={comparing || undefined} className={mobile ? 'study-list phones' : 'study-list'}>
-        {(comparing ? routes : studies).map(({ id, letter, name, title, note }) => (
+        {(cinema ? films : comparing ? routes : studies).map(({ id, letter, name, title, note }) => (
           <a
             key={id}
-            href={destination(id) + (phase ? '#' + phases[phase] : '')}
+            href={destination(id) + (phase ? (cinema ? '&shot=' : '#') + phases[phase] : '')}
             aria-label={letter + ' · ' + title + '，打开交互版'}
           >
             <div className="capture">
@@ -153,7 +183,13 @@ export default function Gallery() {
           </a>
         ))}
       </div>
-      {comparing && (
+      {cinema && (
+        <p className="directions">
+          点击画面进入航线。选 Follow me 开始约 35
+          秒的有声飞行，或直接滚动静音探索。途中可以随时滑动接管，在星球旁横向拖动绕行。
+        </p>
+      )}
+      {comparing && !cinema && (
         <p className="directions">
           进入后，左下角开启随航程变化的音乐，右上角可切换为「仅标题」或「纯景」。轻触画面或按 Esc 恢复。
         </p>

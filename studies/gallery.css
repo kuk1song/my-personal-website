@@ -279,3 +279,28 @@
     font-size: 13px;
   }
 }
+.gallery-nav {
+  flex-wrap: wrap;
+}
+.gallery-nav .cinema-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-right: auto;
+  color: #ffddae;
+  font-size: 14px;
+}
+.gallery-nav .cinema-switch:hover {
+  color: #fff;
+}
+@media (max-width: 560px) {
+  .gallery-nav .phase-picker {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .gallery-nav .cinema-switch {
+    margin-right: 0;
+    font-size: 13px;
+  }
+}
